@@ -1,0 +1,15 @@
+node_modules
+dist
+backend/out
+
+backend/data/
+*.db
+*.key
+.env
+CV-*.doc
+CV-*.docx
+
+NESPAK CV Manager Full Prototype.jsx
+backend/scripts/make-sample.js
+backend/scripts/split-prototype.mjs
+backend/src/worldBank.js
