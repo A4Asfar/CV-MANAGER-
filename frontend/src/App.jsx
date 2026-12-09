@@ -49,6 +49,9 @@ import { StructureMap } from './components/StructureMap.jsx';
 import { SchemaEditor } from './components/SchemaEditor.jsx';
 import { SchemaPreview } from './components/SchemaPreview.jsx';
 import { uploadCv } from './lib/api.js';
+import { AdminPanel } from './components/AdminPanel.jsx';
+import { SavedCvs } from './components/SavedCvs.jsx';
+import { api } from './lib/api.js';
 import { ModernPreview } from './components/ModernPreview.jsx';
 import { SCHEMAS, blankFromSchema, countFields, SAMPLE_ADB_SCHEMA_DATA, SAMPLE_STANDARD_DATA, RAW_SAMPLE_ADB } from './data/formSchemas.js';
 import { WorldBankPreview } from './components/WorldBankPreview.jsx';
@@ -63,7 +66,11 @@ const Thumb = ({ kind }) => {
   return <div className={page}><div className="border-t-2 border-emerald-700 mb-0.5" /><div className="border-t border-emerald-700 mb-1.5" />{[...Array(5)].map((_, i) => <div key={i}>{L(`${70 + (i * 9) % 30}%`)}</div>)}<div className="border border-emerald-300 h-6 mt-1" /></div>;
 };
 
-export default function App() {
+export default function App({ user, onLogout }) {
+  const canEdit = user.role !== 'viewer';
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [libKey, setLibKey] = useState(0);
+  const [cvId, setCvId] = useState(null);
   const [activeView, setActiveView] = useState('studio');
   const [selectedTemplate, setSelectedTemplate] = useState('world_bank');
   const [layout, setLayout] = useState('classic');
@@ -266,6 +273,24 @@ export default function App() {
     }
   };
 
+  const cvLabel = () => { const d = activeTemplateData; return d.nameOfPerson || d.expertName || d.candidateName || 'Untitled CV'; };
+  const handleSaveLibrary = async () => {
+    try {
+      const body = { name: cvLabel(), templateId: selectedTemplate, layout, data: activeTemplateData };
+      const r = cvId ? await api('/cvs/' + cvId, { method: 'PUT', body }) : await api('/cvs', { method: 'POST', body });
+      setCvId(r.id); setLibKey((k) => k + 1);
+      showToast('Saved to library (new version recorded).');
+    } catch (e) { showToast('Save failed: ' + e.message); }
+  };
+  const handleOpenSaved = (cv) => {
+    setLayout(cv.layout || 'classic');
+    setSelectedTemplate(cv.template_id);
+    setters[cv.template_id](cv.data);
+    setMaster((m) => toMaster(cv.template_id, cv.data, m));
+    setCvId(cv.id); setActiveTab('sec1'); setActiveView('studio');
+    showToast('Opened "' + cv.name + '" from library.');
+  };
+
   const handleDownloadDocx = async () => {
     try {
       const name = await downloadDocx(selectedTemplate, activeTemplateData, layout);
@@ -414,6 +439,11 @@ export default function App() {
 
           {/* Right: Global Actions */}
           <div className="flex items-center gap-2 flex-wrap">
+            {canEdit && (
+              <button onClick={handleSaveLibrary} className="text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg border border-emerald-400 bg-white text-emerald-900 hover:bg-emerald-50 cursor-pointer">Save to Library</button>
+            )}
+            <button onClick={() => setAdminOpen(true)} title="Account & administration" className="text-xs font-semibold px-2.5 py-2 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-900 cursor-pointer">{user.username} · {user.role}</button>
+            <button onClick={onLogout} className="text-xs font-semibold px-2.5 py-2 rounded-lg border border-emerald-300 text-emerald-900 hover:bg-emerald-50 cursor-pointer">Sign out</button>
             <button
               onClick={() => setIsExtractorOpen(true)}
               className="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg transition shadow-2xs cursor-pointer"
@@ -768,6 +798,7 @@ export default function App() {
         =================================================================== */}
         {activeView === 'bank' && (
           <main className="flex-1 overflow-y-auto p-6 max-w-6xl mx-auto w-full space-y-6">
+            <SavedCvs canEdit={canEdit} refreshKey={libKey} onOpen={handleOpenSaved} />
             <div className="bg-white border border-emerald-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
               <div>
                 <h2 className="text-lg font-bold text-emerald-950">
@@ -996,6 +1027,7 @@ export default function App() {
       {/* =====================================================================
           RAW CV EXTRACTOR MODAL
       ===================================================================== */}
+      {adminOpen && <AdminPanel me={user} onClose={() => setAdminOpen(false)} />}
       {isExtractorOpen && (
         <div className="no-print fixed inset-0 z-50 bg-emerald-950/25 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-2xl w-full shadow-xl border-2 border-emerald-600 overflow-hidden flex flex-col max-h-[90vh]">

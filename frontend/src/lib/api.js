@@ -30,3 +30,11 @@ export async function uploadCv(file, templateId) {
   if (!res.ok) throw new Error(j.error || res.statusText);
   return j;
 }
+
+// JSON helper for the authenticated API (session cookie is sent automatically, same origin).
+export async function api(path, { method = 'GET', body } = {}) {
+  const res = await fetch(`/api${path}`, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(j.error || res.statusText); e.status = res.status; throw e; }
+  return j;
+}
