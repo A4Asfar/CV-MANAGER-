@@ -3,7 +3,8 @@ import { History, Download, Search, X } from 'lucide-react';
 import { useEscape } from '../lib/useEditor.js';
 import { api, downloadFile } from '../lib/api.js';
 
-import { TEMPLATE_LABELS as NAMES } from '../data/catalog.js';
+import { TEMPLATE_LABELS as NAMES, STATUS_META } from '../data/catalog.js';
+import { StatusBadge, TagChips } from './CvMeta.jsx';
 const field = 'text-xs border border-slate-300 rounded-md px-2.5 py-1.5 bg-white text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20';
 const small = 'text-xs font-semibold rounded-md px-2.5 py-1 border cursor-pointer disabled:opacity-50';
 
@@ -52,6 +53,9 @@ export function SavedCvs({ canEdit, refreshKey, onOpen, onChanged }) {
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
   const [template, setTemplate] = useState('');
+  const [status, setStatus] = useState('');
+  const [tag, setTag] = useState('');
+  const [allTags, setAllTags] = useState([]);
   const [sort, setSort] = useState('updated');
   const [picked, setPicked] = useState(new Set());
   const [history, setHistory] = useState(null);
@@ -60,11 +64,12 @@ export function SavedCvs({ canEdit, refreshKey, onOpen, onChanged }) {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      const qs = new URLSearchParams({ q, template, sort });
+      const qs = new URLSearchParams({ q, template, status, tag, sort });
       api(`/cvs?${qs}`).then((r) => { setRows(r.cvs); setErr(''); }).catch((e) => setErr(e.message));
     }, 250);
     return () => clearTimeout(t);
-  }, [q, template, sort, refreshKey, reload]);
+  }, [q, template, status, tag, sort, refreshKey, reload]);
+  useEffect(() => { api('/tags').then((r) => setAllTags(r.tags)).catch(() => {}); }, [refreshKey, reload]);
 
   const allOn = useMemo(() => rows?.length && rows.every((r) => picked.has(r.id)), [rows, picked]);
   const toggle = (id) => setPicked((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -82,6 +87,10 @@ export function SavedCvs({ canEdit, refreshKey, onOpen, onChanged }) {
             <input className={`${field} pl-7 w-48`} placeholder="Search name or content" aria-label="Search CVs" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <select className={field} aria-label="Filter by template" value={template} onChange={(e) => setTemplate(e.target.value)}>
             <option value="">All templates</option>{Object.entries(NAMES).map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
+          <select className={field} aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">Any status</option>{Object.entries(STATUS_META).map(([id, m]) => <option key={id} value={id}>{m.label}</option>)}</select>
+          {allTags.length > 0 && <select className={field} aria-label="Filter by tag" value={tag} onChange={(e) => setTag(e.target.value)}>
+            <option value="">Any tag</option>{allTags.map((t) => <option key={t.name} value={t.name}>{t.name} ({t.count})</option>)}</select>}
           <select className={field} aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}>
             <option value="updated">Recently updated</option><option value="name">Name A–Z</option><option value="template">Template</option></select>
         </div>
@@ -93,12 +102,12 @@ export function SavedCvs({ canEdit, refreshKey, onOpen, onChanged }) {
           {picked.size > 0 && <button disabled={busy} onClick={exportZip} className={`${small} bg-emerald-700 border-emerald-700 text-white inline-flex items-center gap-1`}><Download className="w-3.5 h-3.5" />{busy ? 'Preparing…' : `Export ${picked.size} as .docx (zip)`}</button>}
         </div>
       )}
-      {rows?.length === 0 && <div className="text-xs italic text-slate-500">{q || template ? 'No CVs match your search.' : 'Nothing saved yet — use "Save to library" in the editor.'}</div>}
+      {rows?.length === 0 && <div className="text-xs italic text-slate-500">{q || template || status || tag ? 'No CVs match your search.' : 'Nothing saved yet — use "Save to library" in the editor.'}</div>}
       {rows?.map((r) => (
         <div key={r.id} className="flex items-center justify-between gap-3 border border-slate-200 rounded-lg px-3 py-2 text-xs">
           <label className="flex items-center gap-3 min-w-0 cursor-pointer">
             <input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Select ${r.name}`} />
-            <span className="min-w-0"><span className="block font-semibold text-slate-900 truncate">{r.name}</span><span className="text-slate-500">{NAMES[r.template_id] || r.template_id} · {r.updated_by} · {r.updated_at}</span></span>
+            <span className="min-w-0"><span className="flex items-center gap-2 flex-wrap"><span className="font-semibold text-slate-900 truncate">{r.name}</span><StatusBadge status={r.status} /><TagChips tags={r.tags} /></span><span className="text-slate-500">{NAMES[r.template_id] || r.template_id} · {r.updated_by} · {r.updated_at}</span></span>
           </label>
           <div className="flex gap-1.5 shrink-0">
             <button className={`${small} border-slate-300 inline-flex items-center gap-1`} onClick={() => setHistory(r)}><History className="w-3.5 h-3.5" />History</button>

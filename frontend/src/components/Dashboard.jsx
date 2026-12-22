@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { FileText, AlertTriangle, Users, Layers } from 'lucide-react';
 import { api } from '../lib/api.js';
 
-import { TEMPLATE_LABELS as NAMES } from '../data/catalog.js';
+import { TEMPLATE_LABELS as NAMES, STATUS_META } from '../data/catalog.js';
+import { StatusBadge } from './CvMeta.jsx';
 
 const Stat = ({ icon: Icon, label, value, tone = 'text-emerald-700' }) => (
   <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3">
@@ -28,7 +29,7 @@ export function Dashboard({ refreshKey, onOpen }) {
         <Stat icon={Layers} label="Templates in use" value={Object.keys(s.byTemplate).length} />
         <Stat icon={Users} label="Active users" value={s.users} />
       </div>
-      <div className="grid lg:grid-cols-3 gap-4">
+      <div className="grid lg:grid-cols-3 gap-4 items-start">
         <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
           <h3 className="text-sm font-semibold text-slate-900">CVs by template</h3>
           {Object.keys(s.byTemplate).length === 0 && <p className="text-xs text-slate-500 italic">No CVs saved yet.</p>}
@@ -37,7 +38,9 @@ export function Dashboard({ refreshKey, onOpen }) {
               <div className="h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-emerald-600" style={{ width: `${(n / max) * 100}%` }} /></div></div>))}
         </section>
         <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
-          <h3 className="text-sm font-semibold text-slate-900">Recently updated</h3>
+          <h3 className="text-sm font-semibold text-slate-900">By status</h3>
+          {Object.keys(STATUS_META).map((id) => <div key={id} className="flex justify-between items-center text-xs"><StatusBadge status={id} /><span className="text-slate-700">{s.byStatus[id] || 0}</span></div>)}
+          <h3 className="text-sm font-semibold text-slate-900 pt-3">Recently updated</h3>
           {s.recent.length === 0 && <p className="text-xs text-slate-500 italic">Nothing yet.</p>}
           {s.recent.map((r) => (
             <button key={r.id} onClick={() => open(r.id)} className="w-full text-left text-xs rounded-md px-2 py-1.5 hover:bg-slate-50 cursor-pointer">

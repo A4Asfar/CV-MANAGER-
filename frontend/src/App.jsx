@@ -38,6 +38,7 @@ FileText,
 } from 'lucide-react';
 import { createBlankWorldBankData } from './data/schemas.js';
 import { SAMPLE_WORLD_BANK_FULL_DATA, RAW_SAMPLE_PARTIAL_CV } from './data/samples.js';
+import { CvMeta } from './components/CvMeta.jsx';
 import { ConflictDialog } from './components/ConflictDialog.jsx';
 import { Dashboard } from './components/Dashboard.jsx';
 import { CompletenessPanel } from './components/CompletenessPanel.jsx';
@@ -74,6 +75,7 @@ export default function App({ user, onLogout }) {
   const [cvId, setCvId] = useState(null);
   const [cvRev, setCvRev] = useState(null); // revision of the library CV we loaded; guards against overwriting others' saves
   const [conflict, setConflict] = useState(null);
+  const [meta, setMeta] = useState({ status: 'draft', tags: [] });
   const [activeView, setActiveView] = useState('studio');
   const [selectedTemplate, setSelectedTemplate] = useState('world_bank');
   const [layout, setLayout] = useState('classic');
@@ -312,20 +314,29 @@ export default function App({ user, onLogout }) {
     try {
       const body = { name: cvLabel() + (asCopy ? ' (copy)' : ''), templateId: selectedTemplate, layout, data: activeTemplateData };
       const update = cvId && !asCopy;
-      const r = update ? await api('/cvs/' + cvId, { method: 'PUT', body: { ...body, rev: cvRev, force } }) : await api('/cvs', { method: 'POST', body });
-      setCvId(r.id); setCvRev(r.rev); setLibKey((k) => k + 1); markSaved(selectedTemplate, activeTemplateData);
-      showToast(asCopy ? 'Saved as a new copy.' : 'Saved to library (new version recorded).');
+      // Status/tags are sent only for a new CV; for an existing one they change through the meta panel (PATCH),
+      // so the server can apply its own rule: editing an approved CV sends it back to review.
+      const r = update ? await api('/cvs/' + cvId, { method: 'PUT', body: { ...body, rev: cvRev, force } }) : await api('/cvs', { method: 'POST', body: { ...body, tags: meta.tags, status: meta.status === 'approved' ? 'draft' : meta.status } });
+      setCvId(r.id); setCvRev(r.rev); setMeta({ status: r.status, tags: r.tags }); setLibKey((k) => k + 1); markSaved(selectedTemplate, activeTemplateData);
+      showToast(asCopy ? 'Saved as a new copy.' : r.status !== meta.status ? 'Saved. Content changed, so the CV went back to "In review".' : 'Saved to library (new version recorded).');
     } catch (e) {
       if (e.body?.code === 'conflict') setConflict(e.message); else showToast('Save failed: ' + e.message);
     }
   };
   useEffect(() => { saveRef.current = handleSaveLibrary; });
+  const changeMeta = async (patch) => {
+    const prev = meta;
+    setMeta((m) => ({ ...m, ...patch }));
+    if (!cvId) return;
+    try { const r = await api(`/cvs/${cvId}/meta`, { method: 'PATCH', body: patch }); setMeta({ status: r.status, tags: r.tags }); setLibKey((k) => k + 1); }
+    catch (e) { setMeta(prev); showToast(e.message); }
+  };
   const handleOpenSaved = (cv) => {
     setLayout(cv.layout || 'classic');
     setSelectedTemplate(cv.template_id);
     setters[cv.template_id](cv.data);
     setMaster((m) => toMaster(cv.template_id, cv.data, m));
-    markSaved(cv.template_id, cv.data); setCvId(cv.id); setCvRev(cv.rev); setActiveTab('sec1'); setActiveView('studio');
+    markSaved(cv.template_id, cv.data); setCvId(cv.id); setCvRev(cv.rev); setMeta({ status: cv.status, tags: cv.tags }); setActiveTab('sec1'); setActiveView('studio');
     showToast('Opened "' + cv.name + '" from library.');
   };
 
@@ -413,6 +424,7 @@ export default function App({ user, onLogout }) {
         onImportJson={handleImportJSON} onClear={handleClearActiveToBlank} onDemoPartial={handleLoadPartialBlankDemo} onLoadSample={handleLoadActiveSample}
       />
 
+      {activeView === 'studio' && <CvMeta status={meta.status} tags={meta.tags} role={user.role} saved={!!cvId} onChange={changeMeta} />}
       {draftApi.draft && (
         <div role="alert" className="no-print bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900 flex flex-wrap items-center gap-3">
           <span>Unsaved draft found from {new Date(draftApi.draft.savedAt).toLocaleString()}.</span>

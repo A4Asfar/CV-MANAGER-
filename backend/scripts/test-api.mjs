@@ -65,6 +65,28 @@ try {
   assert.equal((await call('DELETE', `/cvs/${id}`, null, ck)).status, 200);
   assert.equal((await call('GET', `/cvs/${id}`, null, ck)).status, 404);
 
+  // ---- status & tags ----
+  assert.equal((await call('POST', '/users', { username: 'eddie', password: 'EditorPass123', role: 'editor' }, ck)).status, 201);
+  let ed = (await call('POST', '/auth/login', { username: 'eddie', password: 'EditorPass123' })).cookie;
+  await call('POST', '/auth/password', { current: 'EditorPass123', next: 'EditorPass456' }, ed);
+  const c2 = await call('POST', '/cvs', { name: 'Tagged', templateId: 'adb_short', data: { x: '1' }, tags: ['Foo', 'foo', 'bad!tag', 'Bridge Design'] }, ed);
+  assert.deepEqual(c2.json.tags, ['foo', 'bridge design'], 'tags cleaned, lowercased, de-duplicated'); assert.equal(c2.json.status, 'draft');
+  const id2 = c2.json.id;
+  assert.equal((await call('PATCH', `/cvs/${id2}/meta`, { status: 'approved' }, ed)).status, 403, 'editor cannot approve');
+  assert.equal((await call('PATCH', `/cvs/${id2}/meta`, { status: 'bogus' }, ed)).status, 400);
+  assert.equal((await call('PATCH', `/cvs/${id2}/meta`, { status: 'approved' }, ck)).json.status, 'approved', 'admin approves');
+  assert.equal((await call('PATCH', `/cvs/${id2}/meta`, { status: 'draft' }, ed)).status, 403, 'editor cannot un-approve');
+  const rv = (await call('GET', `/cvs/${id2}`, null, ed)).json.cv.rev;
+  const edit = await call('PUT', `/cvs/${id2}`, { name: 'Tagged', templateId: 'adb_short', data: { x: '2' }, rev: rv }, ed);
+  assert.equal(edit.json.status, 'review', 'editing an approved CV sends it back to review');
+  assert.equal((await call('GET', '/cvs?status=review', null, ed)).json.cvs.length, 1);
+  assert.equal((await call('GET', '/cvs?status=approved', null, ed)).json.cvs.length, 0);
+  assert.equal((await call('GET', '/cvs?tag=Bridge%20Design', null, ed)).json.cvs.length, 1, 'tag filter');
+  assert.equal((await call('GET', '/cvs?tag=nope', null, ed)).json.cvs.length, 0);
+  assert.equal((await call('GET', '/tags', null, viewer)).json.tags[0].name, 'foo');
+  assert.equal((await call('GET', '/stats', null, viewer)).json.byStatus.review, 1);
+  await call('DELETE', `/cvs/${id2}`, null, ck);
+
   assert.equal((await call('PATCH', '/users/1', { active: false }, ck)).status, 400, 'last admin protected');
   const docx = await call('POST', '/cv/generate-docx', { templateId: 'world_bank', data: { nameOfPerson: 'A B' } }, viewer);
   assert.equal(docx.status, 200); assert.match(docx.res.headers.get('content-type'), /wordprocessingml/);

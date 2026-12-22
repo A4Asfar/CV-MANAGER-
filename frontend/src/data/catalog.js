@@ -149,3 +149,10 @@ export { GALLERY, TEMPLATE_CATALOG, STAFF_CV_BANK, API_ENDPOINTS };
 
 // Short names for dropdowns, filters and charts (single source of truth).
 export const TEMPLATE_LABELS = { world_bank: 'World Bank', adb_short: 'ADB / Donor', nespak_standard: 'NESPAK Standard', custom_builder: 'Custom' };
+
+// CV lifecycle. Only admins can approve (enforced by the server).
+export const STATUS_META = {
+  draft: { label: 'Draft', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
+  review: { label: 'In review', cls: 'bg-amber-50 text-amber-800 border-amber-300' },
+  approved: { label: 'Approved', cls: 'bg-emerald-50 text-emerald-800 border-emerald-300' }
+};
