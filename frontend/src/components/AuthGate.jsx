@@ -23,6 +23,8 @@ export function AuthGate({ children }) {
 // Same look as the NESPAK DCMS sign-in: green banner, welcome card on the left, branded panel on the right, green footer bar.
 function LoginScreen({ f, setF, err, busy, onSubmit }) {
   const [show, setShow] = useState(false);
+  const [demo, setDemo] = useState(false);
+  useEffect(() => { api('/health').then((r) => setDemo(!!r.demo)).catch(() => {}); }, []);
   const field = 'w-full h-10 px-3.5 text-sm rounded-[10px] border-[1.5px] border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10 transition';
   return (
     <div className="min-h-screen lg:h-screen flex flex-col bg-white">
@@ -56,6 +58,7 @@ function LoginScreen({ f, setF, err, busy, onSubmit }) {
               <h2 className="text-xl font-bold text-emerald-950">Welcome to CV Manager</h2>
               <p className="text-sm text-slate-500">Please sign-in to your account!</p>
             </div>
+            {demo && <div className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-[10px] px-3 py-2"><b>Demo:</b> type any name and password to get in (you become an admin). Data here is temporary.</div>}
             {err && <div role="alert" className="text-sm text-rose-800 bg-rose-50 border border-rose-200 rounded-[10px] px-4 py-3">{err}</div>}
             <div>
               <label htmlFor="u" className="block text-[13px] font-semibold text-emerald-950 mb-1.5">User Name / Login ID</label>
