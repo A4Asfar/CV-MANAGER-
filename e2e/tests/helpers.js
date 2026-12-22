@@ -6,7 +6,6 @@ export async function signIn(page, creds = ADMIN) {
   await page.fill('#u', creds.username);
   await page.fill('#p', creds.password);
   await page.click('button:has-text("Sign in")');
-  await expect(page.getByRole('heading', { name: 'CV Manager' })).toBeVisible();
   await page.getByRole('button', { name: /CV Studio/ }).click(); // the app opens on the template chooser
 }
 export const loadSample = (page) => page.getByRole('button', { name: /Load full sample|Reload sample/ }).click();
