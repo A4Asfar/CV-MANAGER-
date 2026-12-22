@@ -16,7 +16,7 @@ export async function uploadCv(file, templateId) {
 export async function api(path, { method = 'GET', body } = {}) {
   const res = await fetch(`/api${path}`, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
   const j = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(j.error || res.statusText); e.status = res.status; throw e; }
+  if (!res.ok) { const e = new Error(j.error || res.statusText); e.status = res.status; e.body = j; throw e; }
   return j;
 }
 

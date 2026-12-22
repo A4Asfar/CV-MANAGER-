@@ -38,6 +38,7 @@ FileText,
 } from 'lucide-react';
 import { createBlankWorldBankData } from './data/schemas.js';
 import { SAMPLE_WORLD_BANK_FULL_DATA, RAW_SAMPLE_PARTIAL_CV } from './data/samples.js';
+import { ConflictDialog } from './components/ConflictDialog.jsx';
 import { Dashboard } from './components/Dashboard.jsx';
 import { CompletenessPanel } from './components/CompletenessPanel.jsx';
 import { useUndo, useDraft, useTheme, useEscape } from './lib/useEditor.js';
@@ -71,6 +72,8 @@ export default function App({ user, onLogout }) {
   const [adminOpen, setAdminOpen] = useState(false);
   const [libKey, setLibKey] = useState(0);
   const [cvId, setCvId] = useState(null);
+  const [cvRev, setCvRev] = useState(null); // revision of the library CV we loaded; guards against overwriting others' saves
+  const [conflict, setConflict] = useState(null);
   const [activeView, setActiveView] = useState('studio');
   const [selectedTemplate, setSelectedTemplate] = useState('world_bank');
   const [layout, setLayout] = useState('classic');
@@ -121,12 +124,12 @@ export default function App({ user, onLogout }) {
   const [savedSnap, setSavedSnap] = useState({ world_bank: JSON.stringify(wbData), adb_short: JSON.stringify(adbData), nespak_standard: JSON.stringify(customData), custom_builder: JSON.stringify(builderData) });
   const dirty = useMemo(() => JSON.stringify(activeTemplateData) !== savedSnap[selectedTemplate], [activeTemplateData, selectedTemplate, savedSnap]);
   const markSaved = (tpl, data) => setSavedSnap((m) => ({ ...m, [tpl]: JSON.stringify(data) }));
-  const draftSnapshot = useMemo(() => (dirty ? { template: selectedTemplate, layout, cvId, datas: datas } : null), [dirty, selectedTemplate, layout, cvId, wbData, adbData, customData, builderData]); // eslint-disable-line react-hooks/exhaustive-deps
+  const draftSnapshot = useMemo(() => (dirty ? { template: selectedTemplate, layout, cvId, cvRev, datas: datas } : null), [dirty, selectedTemplate, layout, cvId, cvRev, wbData, adbData, customData, builderData]); // eslint-disable-line react-hooks/exhaustive-deps
   const draftApi = useDraft(`nespak_draft_${user.id}`, draftSnapshot);
   const restoreDraft = () => {
     const d = draftApi.accept(); if (!d) return;
     setWbData(d.datas.world_bank); setAdbData(d.datas.adb_short); setCustomData(d.datas.nespak_standard); setBuilderData(d.datas.custom_builder);
-    setSelectedTemplate(d.template); setLayout(d.layout || 'classic'); setCvId(d.cvId ?? null);
+    setSelectedTemplate(d.template); setLayout(d.layout || 'classic'); setCvId(d.cvId ?? null); setCvRev(d.cvRev ?? null);
     showToast('Draft restored.');
   };
   useEscape(() => setIsExtractorOpen(false));
@@ -304,13 +307,17 @@ export default function App({ user, onLogout }) {
   };
 
   const cvLabel = () => { const d = activeTemplateData; return d.nameOfPerson || d.expertName || d.candidateName || 'Untitled CV'; };
-  const handleSaveLibrary = async () => {
+  const handleSaveLibrary = async ({ force = false, asCopy = false } = {}) => {
+    setConflict(null);
     try {
-      const body = { name: cvLabel(), templateId: selectedTemplate, layout, data: activeTemplateData };
-      const r = cvId ? await api('/cvs/' + cvId, { method: 'PUT', body }) : await api('/cvs', { method: 'POST', body });
-      setCvId(r.id); setLibKey((k) => k + 1); markSaved(selectedTemplate, activeTemplateData);
-      showToast('Saved to library (new version recorded).');
-    } catch (e) { showToast('Save failed: ' + e.message); }
+      const body = { name: cvLabel() + (asCopy ? ' (copy)' : ''), templateId: selectedTemplate, layout, data: activeTemplateData };
+      const update = cvId && !asCopy;
+      const r = update ? await api('/cvs/' + cvId, { method: 'PUT', body: { ...body, rev: cvRev, force } }) : await api('/cvs', { method: 'POST', body });
+      setCvId(r.id); setCvRev(r.rev); setLibKey((k) => k + 1); markSaved(selectedTemplate, activeTemplateData);
+      showToast(asCopy ? 'Saved as a new copy.' : 'Saved to library (new version recorded).');
+    } catch (e) {
+      if (e.body?.code === 'conflict') setConflict(e.message); else showToast('Save failed: ' + e.message);
+    }
   };
   useEffect(() => { saveRef.current = handleSaveLibrary; });
   const handleOpenSaved = (cv) => {
@@ -318,7 +325,7 @@ export default function App({ user, onLogout }) {
     setSelectedTemplate(cv.template_id);
     setters[cv.template_id](cv.data);
     setMaster((m) => toMaster(cv.template_id, cv.data, m));
-    markSaved(cv.template_id, cv.data); setCvId(cv.id); setActiveTab('sec1'); setActiveView('studio');
+    markSaved(cv.template_id, cv.data); setCvId(cv.id); setCvRev(cv.rev); setActiveTab('sec1'); setActiveView('studio');
     showToast('Opened "' + cv.name + '" from library.');
   };
 
@@ -398,7 +405,7 @@ export default function App({ user, onLogout }) {
       <AppHeader
         user={user} canEdit={canEdit} selectedTemplate={selectedTemplate} badge={TEMPLATE_CATALOG[selectedTemplate].badge}
         fieldStats={fieldStats} activeView={activeView} mobileView={mobileView} setMobileView={setMobileView}
-        onSelectTemplate={handleSelectTemplate} onSave={handleSaveLibrary} onExtract={() => setIsExtractorOpen(true)}
+        onSelectTemplate={handleSelectTemplate} onSave={() => handleSaveLibrary()} onExtract={() => setIsExtractorOpen(true)}
         onExportJson={handleExportJSON} onDownloadDocx={handleDownloadDocx} onOpenAdmin={() => setAdminOpen(true)} onLogout={onLogout}
         onPrint={() => { if (activeView !== 'studio') setActiveView('studio'); setTimeout(() => window.print(), 100); }}
         onApplyMaster={() => { carryOver(selectedTemplate, selectedTemplate); showToast('Master Profile applied to blank fields only.'); }}
@@ -771,6 +778,7 @@ export default function App({ user, onLogout }) {
       {/* =====================================================================
           RAW CV EXTRACTOR MODAL
       ===================================================================== */}
+      {conflict && <ConflictDialog message={conflict} onClose={() => setConflict(null)} onOverwrite={() => handleSaveLibrary({ force: true })} onCopy={() => handleSaveLibrary({ asCopy: true })} />}
       {check && <CompletenessPanel missing={missing} onClose={() => setCheck(null)} onContinue={check.onContinue} continueLabel={check.label} />}
       {adminOpen && <AdminPanel me={user} onClose={() => setAdminOpen(false)} />}
       {isExtractorOpen && (

@@ -39,9 +39,15 @@ try {
   assert.equal((await call('POST', '/cvs', { name: 'x', templateId: 'world_bank', data: {} }, viewer)).status, 403, 'viewer cannot save');
 
   const saved = await call('POST', '/cvs', { name: 'Test CV', templateId: 'world_bank', data: { nameOfPerson: 'A B' } }, ck);
-  assert.equal(saved.status, 201); const id = saved.json.id;
-  assert.equal((await call('PUT', `/cvs/${id}`, { name: 'Test CV', templateId: 'world_bank', data: { nameOfPerson: 'A C' } }, ck)).status, 200);
-  assert.equal((await call('GET', `/cvs/${id}/versions`, null, viewer)).json.versions.length, 2, 'two versions kept');
+  assert.equal(saved.status, 201); const id = saved.json.id; assert.equal(saved.json.rev, 1);
+  const put = await call('PUT', `/cvs/${id}`, { name: 'Test CV', templateId: 'world_bank', data: { nameOfPerson: 'A C' }, rev: 1 }, ck);
+  assert.equal(put.status, 200); assert.equal(put.json.rev, 2);
+  const stale = await call('PUT', `/cvs/${id}`, { name: 'Test CV', templateId: 'world_bank', data: { nameOfPerson: 'STALE' }, rev: 1 }, ck);
+  assert.equal(stale.status, 409, 'stale save is rejected'); assert.equal(stale.json.code, 'conflict');
+  assert.equal((await call('GET', `/cvs/${id}`, null, ck)).json.cv.data.nameOfPerson, 'A C', 'stale save did not overwrite');
+  assert.equal((await call('PUT', `/cvs/${id}`, { name: 'Test CV', templateId: 'world_bank', data: { nameOfPerson: 'A C' } }, ck)).status, 409, 'missing rev is treated as stale');
+  assert.equal((await call('PUT', `/cvs/${id}`, { name: 'Test CV', templateId: 'world_bank', data: { nameOfPerson: 'A C' }, force: true }, ck)).status, 200, 'force overwrites');
+  assert.equal((await call('GET', `/cvs/${id}/versions`, null, viewer)).json.versions.length, 3, 'every successful save keeps a version');
   assert.equal((await call('GET', `/cvs/${id}`, null, viewer)).json.cv.data.nameOfPerson, 'A C');
   assert.equal((await call('GET', '/cvs?q=A%20C', null, viewer)).json.cvs.length, 1, 'search finds CV content');
   assert.equal((await call('GET', '/cvs?q=zzz', null, viewer)).json.cvs.length, 0);

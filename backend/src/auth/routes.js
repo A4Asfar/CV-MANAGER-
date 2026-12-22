@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import express from 'express';
 import JSZip from 'jszip';
-import { db, audit } from '../db/db.js';
+import { db, audit, tx } from '../db/db.js';
 import { generateDocx } from '../generators/docxGenerator.js';
 import { missingFields } from '../schemas/templateSchemas.js';
 import { hashPassword, verifyPassword, passwordProblem, setSession, clearSession, requireRole, requireUser, throttled, noteFail, clearFails } from './auth.js';
@@ -104,10 +104,13 @@ authRouter.post('/cvs/:id/versions/:vid/restore', requireRole('editor'), (req, r
   const id = Number(req.params.id);
   const v = db.prepare('SELECT * FROM cv_versions WHERE id = ? AND cv_id = ?').get(Number(req.params.vid), id);
   if (!v || !db.prepare('SELECT 1 FROM cvs WHERE id = ? AND deleted = 0').get(id)) return res.status(404).json({ error: 'Not found.' });
-  db.prepare("UPDATE cvs SET data = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?").run(v.data, req.user.username, id);
-  db.prepare('INSERT INTO cv_versions (cv_id, data, saved_by) VALUES (?,?,?)').run(id, v.data, req.user.username);
+  const rev = tx(() => {
+    db.prepare("UPDATE cvs SET data = ?, updated_by = ?, updated_at = datetime('now'), rev = rev + 1 WHERE id = ?").run(v.data, req.user.username, id);
+    db.prepare('INSERT INTO cv_versions (cv_id, data, saved_by) VALUES (?,?,?)').run(id, v.data, req.user.username);
+    return db.prepare('SELECT rev FROM cvs WHERE id = ?').get(id).rev;
+  });
   audit(req.user.username, 'cv_restored', `#${id} from version ${v.id}`);
-  res.json({ ok: true });
+  res.json({ ok: true, rev });
 });
 authRouter.get('/admin/backup', requireRole('admin'), (req, res) => {
   const file = path.join(os.tmpdir(), `cvbackup-${Date.now()}.db`);
@@ -124,18 +127,26 @@ authRouter.get('/cvs/:id/versions/:vid', requireRole('viewer'), (req, res) => {
   const v = db.prepare('SELECT * FROM cv_versions WHERE id = ? AND cv_id = ?').get(Number(req.params.vid), Number(req.params.id));
   v ? res.json({ data: JSON.parse(v.data), saved_by: v.saved_by, saved_at: v.saved_at }) : res.status(404).json({ error: 'Not found.' });
 });
+// Create (POST) or update (PUT). Updates are optimistic: the client sends the `rev` it loaded; if someone saved
+// in between we answer 409 with who/when, and the client may retry with force=true or save as a copy.
 const saveCv = (req, res) => {
-  const { name = '', templateId = '', layout = 'classic', data } = req.body ?? {};
+  const { name = '', templateId = '', layout = 'classic', data, rev, force = false } = req.body ?? {};
   if (!String(name).trim() || !templateId || !data || typeof data !== 'object') return res.status(400).json({ error: 'name, templateId and data are required.' });
   const json = JSON.stringify(data);
-  let id = req.params.id ? Number(req.params.id) : null;
-  if (id) {
-    if (!db.prepare('SELECT 1 FROM cvs WHERE id = ? AND deleted = 0').get(id)) return res.status(404).json({ error: 'Not found.' });
-    db.prepare("UPDATE cvs SET name=?, template_id=?, layout=?, data=?, updated_by=?, updated_at=datetime('now') WHERE id=?").run(name, templateId, layout, json, req.user.username, id);
-  } else id = Number(db.prepare('INSERT INTO cvs (name, template_id, layout, data, updated_by) VALUES (?,?,?,?,?)').run(name, templateId, layout, json, req.user.username).lastInsertRowid);
-  db.prepare('INSERT INTO cv_versions (cv_id, data, saved_by) VALUES (?,?,?)').run(id, json, req.user.username);
-  audit(req.user.username, req.params.id ? 'cv_updated' : 'cv_created', `#${id} ${name}`);
-  res.status(req.params.id ? 200 : 201).json({ id });
+  const updating = !!req.params.id;
+  const result = tx(() => {
+    let id = updating ? Number(req.params.id) : null;
+    if (updating) {
+      const cur = db.prepare('SELECT rev, updated_by, updated_at FROM cvs WHERE id = ? AND deleted = 0').get(id);
+      if (!cur) return { status: 404, body: { error: 'Not found.' } };
+      if (!force && cur.rev !== rev) return { status: 409, body: { error: `${cur.updated_by} saved a newer version at ${cur.updated_at}.`, code: 'conflict', current: cur } };
+      db.prepare("UPDATE cvs SET name=?, template_id=?, layout=?, data=?, updated_by=?, updated_at=datetime('now'), rev = rev + 1 WHERE id=?").run(name, templateId, layout, json, req.user.username, id);
+    } else id = Number(db.prepare('INSERT INTO cvs (name, template_id, layout, data, updated_by) VALUES (?,?,?,?,?)').run(name, templateId, layout, json, req.user.username).lastInsertRowid);
+    db.prepare('INSERT INTO cv_versions (cv_id, data, saved_by) VALUES (?,?,?)').run(id, json, req.user.username);
+    return { status: updating ? 200 : 201, body: { id, rev: db.prepare('SELECT rev FROM cvs WHERE id = ?').get(id).rev } };
+  });
+  if (result.status < 300) audit(req.user.username, updating ? (force ? 'cv_overwritten' : 'cv_updated') : 'cv_created', `#${result.body.id} ${name}`);
+  res.status(result.status).json(result.body);
 };
 authRouter.post('/cvs', requireRole('editor'), saveCv);
 authRouter.put('/cvs/:id', requireRole('editor'), saveCv);
