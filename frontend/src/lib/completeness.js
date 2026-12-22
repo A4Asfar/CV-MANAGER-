@@ -11,16 +11,22 @@ const WB_LISTS = [['affiliations', 'Affiliations'], ['keyQualifications', 'Key Q
   ['employmentRecord', 'Employment Record'], ['experiences', 'Experience / Projects'], ['computerSkills', 'Computer Skills'], ['languages', 'Language Capability']];
 const empty = (v) => (Array.isArray(v) ? v.length === 0 : !String(v ?? '').trim());
 
-// Exact labels of every field / section left blank in `data`.
-export function missingFields(templateId, data) {
+// One row per field / section of the template: { key, label, scalar, filled, count, value }.
+// `scalar` fields hold one text value (editable inline); the rest are lists/tables (count = items).
+export function fieldReport(templateId, data) {
   const id = canonical(templateId);
-  if (id === 'world_bank') return [...WB_SCALARS, ...WB_LISTS].filter(([k]) => empty(data[k])).map(([, l]) => l);
+  const row = (key, label, scalar) => {
+    const v = data[key];
+    return { key, label, scalar, filled: !empty(v), count: Array.isArray(v) ? v.length : null, value: scalar ? String(v ?? '') : '' };
+  };
+  if (id === 'world_bank') return [...WB_SCALARS.map(([k, l]) => row(k, l, true)), ...WB_LISTS.map(([k, l]) => row(k, l, false))];
   const schema = SCHEMAS[id];
   if (!schema) return [];
-  const out = [];
-  for (const s of schema.groups.flatMap((g) => g.sections)) {
-    if (s.kind === 'fieldset') s.fields.forEach((f) => empty(data[f.key]) && out.push(f.label));
-    else if (s.kind !== 'sign' && empty(data[s.key])) out.push(s.title || s.key);
-  }
-  return out;
+  return schema.groups.flatMap((g) => g.sections).flatMap((s) => {
+    if (s.kind === 'fieldset') return s.fields.map((f) => row(f.key, f.label, true));
+    return s.kind === 'sign' ? [] : [row(s.key, s.title || s.key, false)];
+  });
 }
+
+// Exact labels of every field / section left blank in `data`.
+export const missingFields = (templateId, data) => fieldReport(templateId, data).filter((r) => !r.filled).map((r) => r.label);

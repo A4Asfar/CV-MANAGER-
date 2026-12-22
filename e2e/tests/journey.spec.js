@@ -46,6 +46,13 @@ test('upload an existing CV, pick a template: details are extracted into it', as
   ].join('\n');
   await page.getByLabel('Upload an existing CV').setInputFiles({ name: 'someone.txt', mimeType: 'text/plain', buffer: Buffer.from(cv) });
   await page.getByRole('button', { name: 'Use this template & fill it' }).first().click();
+  // The review screen shows what was found; a missing one-line field can be typed right there.
+  const review = page.getByRole('dialog', { name: 'Review extracted details' });
+  await expect(review.getByLabel('Name of Person')).toHaveValue('Engr. Upload Tester');
+  await expect(review.getByLabel('Nationality')).toHaveValue('');
+  await review.getByLabel('Nationality').fill('Pakistani');
+  await review.getByRole('button', { name: /open the editor/ }).click();
+  await expect(page.locator('#printable-cv-document')).toContainText('Pakistani');
   await expect(page.locator('#printable-cv-document')).toContainText('Engr. Upload Tester');
   await expect(page.locator('#printable-cv-document')).toContainText('Senior Engineer');
 });

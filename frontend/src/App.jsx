@@ -4,6 +4,7 @@ import { createBlankWorldBankData } from './data/schemas.js';
 import { SAMPLE_WORLD_BANK_FULL_DATA, RAW_SAMPLE_PARTIAL_CV } from './data/samples.js';
 import { CvMeta } from './components/CvMeta.jsx';
 import { ConflictDialog } from './components/ConflictDialog.jsx';
+import { ExtractReview } from './components/ExtractReview.jsx';
 import { Dashboard } from './components/Dashboard.jsx';
 import { CompletenessPanel } from './components/CompletenessPanel.jsx';
 import { useUndo, useDraft, useTheme, useEscape } from './lib/useEditor.js';
@@ -38,6 +39,7 @@ export default function App({ user, onLogout }) {
   const [cvId, setCvId] = useState(null);
   const [cvRev, setCvRev] = useState(null); // revision of the library CV we loaded; guards against overwriting others' saves
   const [conflict, setConflict] = useState(null);
+  const [review, setReview] = useState(null); // { fileName, templateId } after reading an uploaded CV
   const [meta, setMeta] = useState({ status: 'draft', tags: [], staffId: null });
   const [staffList, setStaffList] = useState([]);
   const [activeView, setActiveView] = useState('templates');
@@ -269,8 +271,7 @@ export default function App({ user, onLogout }) {
       setMaster((m) => toMaster(templateId, data, m));
       setRawInputText(r.rawText);
       setIsExtractorOpen(false);
-      const miss = r.missingFields;
-      showToast(miss.length ? `Filled from ${file.name}. ${miss.length} fields not found, left blank: ${miss.slice(0, 4).join(', ')}${miss.length > 4 ? '…' : ''}` : `Filled from ${file.name}. Every field was found.`);
+      if (templateId === 'custom_builder') showToast(`Read ${file.name}.`); else setReview({ fileName: file.name, templateId });
     } catch (e) {
       showToast(`Upload failed: ${e.message}`);
     }
@@ -559,6 +560,7 @@ export default function App({ user, onLogout }) {
       {/* =====================================================================
           RAW CV EXTRACTOR MODAL
       ===================================================================== */}
+      {review && <ExtractReview fileName={review.fileName} templateId={review.templateId} data={datas[review.templateId]} onChange={(k, v) => setters[review.templateId]((d) => ({ ...d, [k]: v }))} onClose={() => setReview(null)} />}
       {conflict && <ConflictDialog message={conflict} onClose={() => setConflict(null)} onOverwrite={() => handleSaveLibrary({ force: true })} onCopy={() => handleSaveLibrary({ asCopy: true })} />}
       {check && <CompletenessPanel missing={missing} onClose={() => setCheck(null)} onContinue={check.onContinue} continueLabel={check.label} />}
       {adminOpen && <AdminPanel me={user} onClose={() => setAdminOpen(false)} />}
