@@ -12,7 +12,7 @@ export const authRouter = express.Router();
 const ROLES = ['admin', 'editor', 'viewer'];
 
 // Throw-away demo deployments only (DEMO_OPEN_ACCESS=1): anyone may sign in with any name; new names become admins.
-export const DEMO_OPEN = process.env.DEMO_OPEN_ACCESS === '1';
+const DEMO_OPEN = process.env.DEMO_OPEN_ACCESS === '1';
 const demoUser = (username, password) => {
   const name = String(username).trim().slice(0, 40);
   if (!name || !String(password)) return null;

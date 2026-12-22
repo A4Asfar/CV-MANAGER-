@@ -24,24 +24,21 @@ export function AuthGate({ children }) {
 // Same look as the NESPAK DCMS sign-in: green banner, welcome card on the left, branded panel on the right, green footer bar.
 function LoginScreen({ f, setF, err, busy, onSubmit }) {
   const [show, setShow] = useState(false);
-  const [demo, setDemo] = useState(false);
-  useEffect(() => { api('/health').then((r) => setDemo(!!r.demo)).catch(() => {}); }, []);
   const field = 'w-full h-10 px-3.5 text-sm rounded-[10px] border-[1.5px] border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10 transition';
   return (
     <div className="min-h-screen lg:h-screen flex flex-col bg-white">
       <BrandBanner />
 
       <main className="flex-1 min-h-0 grid lg:grid-cols-[40%_60%]">
-        <section className="relative flex items-center justify-center p-6 bg-emerald-900 overflow-y-auto">
-          <div aria-hidden="true" className="absolute -inset-8 bg-[url(/login/quaid-poster.png)] bg-cover bg-[30%_30%] blur-[20px] brightness-90 saturate-110" />
+        <section className="relative flex p-4 sm:p-6 bg-emerald-900 overflow-x-hidden overflow-y-auto">
+          <div aria-hidden="true" className="absolute inset-0 overflow-hidden"><div className="absolute -inset-8 bg-[url(/login/quaid-poster.png)] bg-cover bg-[30%_30%] blur-[20px] brightness-90 saturate-110" /></div>
           <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-emerald-500/40 to-emerald-900/50" />
-          <form onSubmit={onSubmit} className="relative w-full max-w-[400px] bg-white border border-emerald-200 rounded-2xl shadow-2xl shadow-black/40 px-8 py-6 space-y-4">
+          <form onSubmit={onSubmit} className="relative m-auto w-full max-w-[400px] bg-white border border-emerald-200 rounded-2xl shadow-2xl shadow-black/40 px-8 py-5 space-y-3">
             <div className="text-center">
-              <BadgeLogo className="w-24 h-24 mb-2" />
+              <BadgeLogo className="w-20 h-20 mb-1" />
               <h2 className="text-xl font-bold text-emerald-950">Welcome to CV Manager</h2>
               <p className="text-sm text-slate-500">Please sign-in to your account!</p>
             </div>
-            {demo && <div className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-[10px] px-3 py-2"><b>Demo:</b> type any name and password to get in (you become an admin). Data here is temporary.</div>}
             {err && <div role="alert" className="text-sm text-rose-800 bg-rose-50 border border-rose-200 rounded-[10px] px-4 py-3">{err}</div>}
             <div>
               <label htmlFor="u" className="block text-[13px] font-semibold text-emerald-950 mb-1.5">User Name / Login ID</label>
