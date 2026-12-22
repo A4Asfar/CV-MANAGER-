@@ -12,7 +12,9 @@ Features: upload extraction (.pdf/.docx/.txt), roles (admin/editor/viewer), vers
 ```
 cd backend && npm i && npm start      # API
 cd frontend && npm i && npm run dev   # UI
-cd backend && npm test                # docx generation checks
+cd backend && npm test                # docx + API tests
+cd frontend && npm run lint           # ESLint
+cd frontend && npm run build && cd ../e2e && npm i && npx playwright install chromium && npm test   # browser tests (PW_CHANNEL=msedge to use installed Edge)
 ```
 
 ## Run on an intranet server (one port, offline)
