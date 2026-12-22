@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "test": "node scripts/test-all.mjs && node scripts/test-modern.mjs && node scripts/test-template.mjs"
+    "test": "node scripts/test-all.mjs && node scripts/test-modern.mjs && node scripts/test-template.mjs && node scripts/test-api.mjs"
   },
   "dependencies": {
     "cors": "^2.8.6",

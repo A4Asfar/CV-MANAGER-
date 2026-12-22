@@ -349,8 +349,8 @@ export default function App({ user, onLogout }) {
     { id: 'studio', label: 'CV Studio', sub: 'Editor & Live A4', icon: Edit3 },
     { id: 'templates', label: 'Template Registry', sub: 'Locked Formats', icon: LayoutGrid },
     { id: 'bank', label: 'Staff CV Bank', sub: 'Saved Profiles', icon: FolderOpen },
-    { id: 'backend', label: 'Backend & API', sub: 'Node + JSON Engine', icon: Server }
-  ];
+    { id: 'backend', label: 'Backend & API', sub: 'Node + JSON Engine', icon: Server, adminOnly: true }
+  ].filter((n) => !n.adminOnly || user.role === 'admin');
 
   return (
     <div className="min-h-screen bg-emerald-50/40 text-emerald-950 flex flex-col font-sans">
@@ -568,7 +568,7 @@ export default function App({ user, onLogout }) {
         {/* ===================================================================
             SCREEN 4: BACKEND & API MONITOR (100% GREEN & WHITE UI)
         =================================================================== */}
-        {activeView === 'backend' && (
+        {activeView === 'backend' && user.role === 'admin' && (
           <main className="flex-1 overflow-y-auto p-6 max-w-6xl mx-auto w-full space-y-6">
             <div className="bg-white border border-emerald-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
               <div className="flex items-center gap-3">
