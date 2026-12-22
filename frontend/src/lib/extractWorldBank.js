@@ -125,7 +125,19 @@ export function extractWorldBank(rawText) {
     if ((v = field(l, /^period of assignment\s*:?\s*(.*)$/i)) !== null) { ensureExp(); cur.period = v; continue; }
     if (/^activities\s*:?$/i.test(l)) { ensureExp(); closeProj(); misc = false; continue; }
     if (/^miscellaneous( tasks?)?\s*:?$/i.test(l)) { ensureExp(); closeProj(); misc = true; continue; }
-    if ((v = field(l, /^position\s*:\s*(.*)$/i)) !== null) { ensureExp(); closeProj(); proj = blankProject(v); continue; }
+    if ((v = field(l, /^position\s*:\s*(.*)$/i)) !== null) {
+      ensureExp(); closeProj();
+      // Cells sometimes glue "Position ... Project : TITLE Narrative..." into one line.
+      const [pos, ...rest] = v.split(/\s+Project\s*:\s*/i);
+      proj = blankProject(pos);
+      if (rest.length) {
+        const r = rest.join(' ');
+        const m = /^((?:[A-Z0-9&(),./'’-]+\s+){2,}?)(?=[A-Z][a-z])/.exec(r); // upper-case title, then a sentence
+        proj.project = m ? m[1].trim() : r;
+        if (m) proj.activitiesIntro = r.slice(m[0].length).trim();
+      }
+      continue;
+    }
     if ((v = field(l, /^project\s*:\s*(.*)$/i)) !== null) { ensureExp(); if (!proj || proj.project) { closeProj(); proj = blankProject(cur.titleOfPosition); } proj.project = v; continue; }
     if (proj && (v = field(l, /^year\s*:\s*(.*)$/i)) !== null) { proj.year = v; continue; }
     if (proj && (v = field(l, /^client\s*:\s*(.*)$/i)) !== null) { proj.client = v; continue; }

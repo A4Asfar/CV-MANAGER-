@@ -120,3 +120,13 @@ assert.equal(std.candidateName, 'ENGR. TEST PERSON'); assert.equal(std.pec, 'Civ
 assert.equal(extractIntoTemplate('world_bank', 'Name of Person: Someone Else\nNationality: Pakistani').nameOfPerson, 'Someone Else');
 assert.equal(extractIntoTemplate('world_bank', '').nameOfPerson, '');
 console.log('Extraction tests passed');
+
+// A cell that glues "Position ... Project : TITLE Narrative" into one line still yields a title.
+{
+  const glued = ['Key Qualification:', 'Engineer.', '', 'EXPERIENCE', 'Name of Employing Agency: Acme Ltd', 'Title of Position: Engineer',
+    'Position: Section Head Project : CONSTRUCTION OF A TEST HOSTEL AT NOWHERE Worked as team leader of the design.'].join('\n');
+  const p = extractIntoTemplate('world_bank', glued).experiences[0].projects[0];
+  assert.equal(p.position, 'Section Head');
+  assert.equal(p.project, 'CONSTRUCTION OF A TEST HOSTEL AT NOWHERE');
+  assert.match(p.activitiesIntro, /^Worked as team leader/);
+}
