@@ -7,7 +7,7 @@ export async function downloadDocx(templateId, data, layout) {
   });
   if (!res.ok) {
     let msg = res.statusText;
-    try { msg = (await res.json()).error || msg; } catch {}
+    try { msg = (await res.json()).error || msg; } catch { /* non-JSON error body */ }
     throw new Error(msg);
   }
   const blob = await res.blob();

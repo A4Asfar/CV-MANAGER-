@@ -37,8 +37,10 @@ FileText,
 } from 'lucide-react';
 import { createBlankWorldBankData, createBlankADBData, createBlankCustomData } from './data/schemas.js';
 import { SAMPLE_WORLD_BANK_FULL_DATA, RAW_SAMPLE_PARTIAL_CV } from './data/samples.js';
+import { TemplateRegistry } from './components/TemplateRegistry.jsx';
+import { StaffBank } from './components/StaffBank.jsx';
 import { AppHeader } from './components/AppHeader.jsx';
-import { GALLERY, TEMPLATE_CATALOG, STAFF_CV_BANK, API_ENDPOINTS } from './data/catalog.js';
+import { TEMPLATE_CATALOG, STAFF_CV_BANK, API_ENDPOINTS } from './data/catalog.js';
 import { createBlankBuilderData } from './lib/builder.js';
 import { CustomBuilderEditor } from './components/CustomBuilderEditor.jsx';
 import { CustomBuilderPreview } from './components/CustomBuilderPreview.jsx';
@@ -57,16 +59,6 @@ import { ModernPreview } from './components/ModernPreview.jsx';
 import { SCHEMAS, blankFromSchema, countFields, SAMPLE_ADB_SCHEMA_DATA, SAMPLE_STANDARD_DATA, RAW_SAMPLE_ADB } from './data/formSchemas.js';
 import { WorldBankPreview } from './components/WorldBankPreview.jsx';
 
-const Thumb = ({ kind }) => {
-  const L = (w) => <div className="h-1 bg-emerald-300 rounded mb-1" style={{ width: w }} />;
-  const page = 'bg-white border border-emerald-200 shadow-sm w-28 h-full p-2 overflow-hidden';
-  if (kind === 'two') return <div className={page + ' flex gap-1 !p-0'}><div className="w-1/3 bg-emerald-700" /><div className="flex-1 p-1.5 pt-2">{L('80%')}{L('100%')}{L('60%')}{L('90%')}{L('70%')}</div></div>;
-  if (kind === 'min') return <div className={page}><div className="h-2 w-14 bg-gray-300 rounded mb-1" /><div className="h-0.5 w-6 bg-emerald-600 mb-2" />{L('100%')}{L('90%')}{L('95%')}{L('60%')}</div>;
-  if (kind === 'cmp') return <div className={page}><div className="border-b-2 border-emerald-600 mb-1 h-2" />{[...Array(9)].map((_, i) => <div key={i}>{L(`${60 + (i * 7) % 40}%`)}</div>)}</div>;
-  if (kind === 'blocks') return <div className={page + ' space-y-1'}>{[0, 1, 2].map((i) => <div key={i} className="border border-dashed border-emerald-400 rounded p-1">{L('70%')}{L('90%')}</div>)}</div>;
-  return <div className={page}><div className="border-t-2 border-emerald-700 mb-0.5" /><div className="border-t border-emerald-700 mb-1.5" />{[...Array(5)].map((_, i) => <div key={i}>{L(`${70 + (i * 9) % 30}%`)}</div>)}<div className="border border-emerald-300 h-6 mt-1" /></div>;
-};
-
 export default function App({ user, onLogout }) {
   const canEdit = user.role !== 'viewer';
   const [adminOpen, setAdminOpen] = useState(false);
@@ -75,7 +67,6 @@ export default function App({ user, onLogout }) {
   const [activeView, setActiveView] = useState('studio');
   const [selectedTemplate, setSelectedTemplate] = useState('world_bank');
   const [layout, setLayout] = useState('classic');
-  const [galleryTab, setGalleryTab] = useState('all');
 
   // COMPLETELY SEPARATE STATE PER TEMPLATE
   const [wbData, setWbData] = useState(SAMPLE_WORLD_BANK_FULL_DATA);
@@ -561,122 +552,16 @@ export default function App({ user, onLogout }) {
             SCREEN 2: TEMPLATE REGISTRY
         =================================================================== */}
         {activeView === 'templates' && (
-          <main className="flex-1 overflow-y-auto p-6 max-w-6xl mx-auto w-full space-y-6">
-            <div className="bg-white border border-emerald-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
-              <div>
-                <h2 className="text-lg font-bold text-emerald-950">
-                  Locked Donor & Corporate Template Registry
-                </h2>
-                <p className="text-xs text-emerald-800/80 mt-0.5">
-                  All 16 headings and subheadings from the 21-page NESPAK World Bank format are preserved identically. Only body values change.
-                </p>
-              </div>
-              <span className="text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300 px-3 py-1.5 rounded-full">
-                3 Active Master Schemas
-              </span>
-            </div>
-
-            <div className="flex gap-2">
-              {[['all', 'All'], ['official', 'Official Formats'], ['modern', 'Modern Print'], ['custom', 'Custom']].map(([k, l]) => (
-                <button key={k} onClick={() => setGalleryTab(k)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${galleryTab === k ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-emerald-900 border-emerald-300 hover:bg-emerald-50'}`}>{l}</button>
-              ))}
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {GALLERY.filter((g) => galleryTab === 'all' || g.category === galleryTab).map((g) => {
-                const isCurrent = selectedTemplate === g.templateId && layout === g.layout;
-                return (
-                  <div key={g.id} className={`bg-white rounded-2xl border-2 p-4 flex flex-col gap-3 shadow-2xs ${isCurrent ? 'border-emerald-700' : 'border-emerald-200'}`}>
-                    <div className="h-44 bg-emerald-50/60 border border-emerald-100 rounded-xl p-3 flex justify-center"><Thumb kind={g.thumb} /></div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold text-emerald-950">{g.name}</h3>
-                      <span className="text-[10px] font-bold uppercase bg-emerald-50 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-full">{g.category}</span>
-                    </div>
-                    <p className="text-xs text-emerald-900/80 flex-1">{g.desc}</p>
-                    <button onClick={() => handleSelectTemplate(g.templateId, true, g.layout)}
-                      className={`w-full py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${isCurrent ? 'bg-emerald-50 text-emerald-900 border border-emerald-400' : 'bg-emerald-700 text-white hover:bg-emerald-800'}`}>
-                      {isCurrent ? 'Open in CV Studio' : 'Use Template'} <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </main>
+          <TemplateRegistry selectedTemplate={selectedTemplate} layout={layout} onSelect={handleSelectTemplate} />
         )}
 
         {/* ===================================================================
             SCREEN 3: STAFF CV BANK
         =================================================================== */}
         {activeView === 'bank' && (
-          <main className="flex-1 overflow-y-auto p-6 max-w-6xl mx-auto w-full space-y-6">
-            <SavedCvs canEdit={canEdit} refreshKey={libKey} onOpen={handleOpenSaved} />
-            <div className="bg-white border border-emerald-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
-              <div>
-                <h2 className="text-lg font-bold text-emerald-950">
-                  Staff CV Repository (Proposal Ready Profiles)
-                </h2>
-                <p className="text-xs text-emerald-800/80 mt-0.5">
-                  Compare a full multi-page Senior Engineer CV against a partial Junior Engineer CV where missing fields remain strictly blank.
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  handleClearActiveToBlank();
-                  setActiveView('studio');
-                }}
-                className="inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                Start New Blank CV
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {STAFF_CV_BANK.map((staff) => {
-                const tplMeta = TEMPLATE_CATALOG[staff.templateId];
-                return (
-                  <div
-                    key={staff.id}
-                    className="bg-white border border-emerald-200 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-2xs hover:border-emerald-500 transition"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full">
-                          {tplMeta.badge}
-                        </span>
-                        <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50/70 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                          {staff.status}
-                        </span>
-                      </div>
-
-                      <h3 className="text-base font-bold text-emerald-950">{staff.staffName}</h3>
-                      <p className="text-xs font-medium text-emerald-900">{staff.designation}</p>
-                      <p className="text-xs text-emerald-700">{staff.pec}</p>
-                    </div>
-
-                    <div className="pt-3 border-t border-emerald-100 flex items-center justify-between gap-2">
-                      <button
-                        onClick={() => {
-                          handleSelectTemplate(staff.templateId, true);
-                          handleClearActiveToBlank();
-                        }}
-                        className="text-xs font-semibold text-emerald-800 hover:bg-emerald-50 px-3 py-2 rounded-lg border border-emerald-200 transition cursor-pointer"
-                      >
-                        Reset Blank
-                      </button>
-                      <button
-                        onClick={() => handleLoadStaffFromBank(staff)}
-                        className="inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2 rounded-lg transition cursor-pointer"
-                      >
-                        <span>Load into Studio</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </main>
+          <StaffBank canEdit={canEdit} libKey={libKey} onOpenSaved={handleOpenSaved} onLoadStaff={handleLoadStaffFromBank}
+            onNewBlank={() => { handleClearActiveToBlank(); setActiveView('studio'); }}
+            onResetBlank={(id) => { handleSelectTemplate(id, true); handleClearActiveToBlank(); }} />
         )}
 
         {/* ===================================================================
