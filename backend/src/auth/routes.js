@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import express from 'express';
 import JSZip from 'jszip';
-import { db, audit, tx } from '../db/db.js';
+import { db, audit, tx, purgeCv, TRASH_DAYS } from '../db/db.js';
 import { generateDocx } from '../generators/docxGenerator.js';
 import { missingFields } from '../schemas/templateSchemas.js';
 import { hashPassword, verifyPassword, passwordProblem, setSession, clearSession, requireRole, requireUser, throttled, noteFail, clearFails } from './auth.js';
@@ -62,6 +62,9 @@ export const cleanTags = (v) => [...new Set((Array.isArray(v) ? v : []).map((t) 
 const escLike = (x) => String(x).replace(/[\\%_]/g, (c) => '\\' + c);
 const parseRow = (r) => ({ ...r, tags: JSON.parse(r.tags || '[]') });
 const SORTS = { updated: 'updated_at DESC', name: 'name COLLATE NOCASE ASC', template: 'template_id ASC, name COLLATE NOCASE ASC' };
+authRouter.get('/cvs/trash', requireRole('editor'), (_q, res) => {
+  res.json({ days: TRASH_DAYS, cvs: db.prepare('SELECT id, name, template_id, status, deleted_by, deleted_at FROM cvs WHERE deleted = 1 ORDER BY deleted_at DESC').all() });
+});
 authRouter.get('/cvs', requireRole('viewer'), (req, res) => {
   const { q = '', template = '', status = '', tag = '', sort = 'updated' } = req.query;
   const where = ['deleted = 0'], args = [];
@@ -182,6 +185,17 @@ authRouter.patch('/cvs/:id/meta', requireRole('editor'), (req, res) => {
 authRouter.post('/cvs', requireRole('editor'), saveCv);
 authRouter.put('/cvs/:id', requireRole('editor'), saveCv);
 authRouter.delete('/cvs/:id', requireRole('editor'), (req, res) => {
-  db.prepare('UPDATE cvs SET deleted = 1 WHERE id = ?').run(Number(req.params.id));
+  const r = db.prepare("UPDATE cvs SET deleted = 1, deleted_by = ?, deleted_at = datetime('now') WHERE id = ? AND deleted = 0").run(req.user.username, Number(req.params.id));
+  if (!r.changes) return res.status(404).json({ error: 'Not found.' });
   audit(req.user.username, 'cv_deleted', `#${req.params.id}`); res.json({ ok: true });
+});
+authRouter.post('/cvs/:id/restore', requireRole('editor'), (req, res) => {
+  const r = db.prepare('UPDATE cvs SET deleted = 0, deleted_by = NULL, deleted_at = NULL WHERE id = ? AND deleted = 1').run(Number(req.params.id));
+  if (!r.changes) return res.status(404).json({ error: 'Not in the trash.' });
+  audit(req.user.username, 'cv_undeleted', `#${req.params.id}`); res.json({ ok: true });
+});
+authRouter.delete('/cvs/:id/permanent', requireRole('admin'), (req, res) => {
+  const id = Number(req.params.id);
+  if (!db.prepare('SELECT 1 FROM cvs WHERE id = ? AND deleted = 1').get(id)) return res.status(404).json({ error: 'Not in the trash.' });
+  purgeCv(id); audit(req.user.username, 'cv_purged', `#${id}`); res.json({ ok: true });
 });

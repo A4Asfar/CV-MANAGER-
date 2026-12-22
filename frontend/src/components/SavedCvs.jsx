@@ -47,8 +47,33 @@ function VersionHistory({ cv, canEdit, onClose, onRestored }) {
   );
 }
 
+function Trash({ isAdmin, onChanged, refreshKey }) {
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState('');
+  const [n, setN] = useState(0);
+  useEffect(() => { api('/cvs/trash').then(setData).catch((e) => setErr(e.message)); }, [n, refreshKey]);
+  const act = (p) => p.then(() => { setN((x) => x + 1); onChanged?.(); }).catch((e) => setErr(e.message));
+  return (
+    <div className="space-y-2">
+      <p className="text-xs text-slate-500">Deleted CVs stay here for {data?.days ?? 30} days, then are removed for good.</p>
+      {err && <div role="alert" className="text-xs text-red-700">{err}</div>}
+      {data?.cvs.length === 0 && <div className="text-xs italic text-slate-500">The trash is empty.</div>}
+      {data?.cvs.map((r) => (
+        <div key={r.id} className="flex items-center justify-between gap-3 border border-slate-200 rounded-lg px-3 py-2 text-xs">
+          <span className="min-w-0"><span className="block font-semibold text-slate-900 truncate">{r.name}</span><span className="text-slate-500">Deleted by {r.deleted_by} · {r.deleted_at}</span></span>
+          <span className="flex gap-1.5 shrink-0">
+            <button className={`${small} bg-emerald-700 border-emerald-700 text-white`} onClick={() => act(api(`/cvs/${r.id}/restore`, { method: 'POST' }))}>Restore</button>
+            {isAdmin && <button className={`${small} border-red-300 text-red-700`} onClick={() => confirm(`Permanently delete "${r.name}"? This cannot be undone.`) && act(api(`/cvs/${r.id}/permanent`, { method: 'DELETE' }))}>Delete forever</button>}
+          </span>
+        </div>))}
+    </div>
+  );
+}
+
 // Server-side CV library (SQLite): search, filter, bulk export, version history.
-export function SavedCvs({ canEdit, refreshKey, onOpen, onChanged }) {
+export function SavedCvs({ canEdit, isAdmin, refreshKey, onOpen, onChanged }) {
+  const [tab, setTab] = useState('library');
+  const [notice, setNotice] = useState(null); // { id, name } of the CV just moved to the trash
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
@@ -81,8 +106,12 @@ export function SavedCvs({ canEdit, refreshKey, onOpen, onChanged }) {
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-slate-900">Saved CV library</h2>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1" role="tablist">
+          {[['library', 'Saved CV library'], ...(canEdit ? [['trash', 'Trash']] : [])].map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+              className={`text-sm font-semibold px-3 py-1 rounded-md cursor-pointer ${tab === id ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:text-slate-800'}`}>{label}</button>))}
+        </div>
+        {tab === 'library' && <div className="flex flex-wrap items-center gap-2">
           <div className="relative"><Search className="w-3.5 h-3.5 absolute left-2 top-2 text-slate-400" />
             <input className={`${field} pl-7 w-48`} placeholder="Search name or content" aria-label="Search CVs" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <select className={field} aria-label="Filter by template" value={template} onChange={(e) => setTemplate(e.target.value)}>
@@ -93,8 +122,16 @@ export function SavedCvs({ canEdit, refreshKey, onOpen, onChanged }) {
             <option value="">Any tag</option>{allTags.map((t) => <option key={t.name} value={t.name}>{t.name} ({t.count})</option>)}</select>}
           <select className={field} aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}>
             <option value="updated">Recently updated</option><option value="name">Name A–Z</option><option value="template">Template</option></select>
-        </div>
+        </div>}
       </div>
+      {tab === 'trash' && <Trash isAdmin={isAdmin} onChanged={onChanged} refreshKey={refreshKey} />}
+      {tab === 'library' && <>
+      {notice && (
+        <div role="status" className="text-xs bg-slate-50 border border-slate-200 rounded-md px-3 py-2 flex items-center gap-3">
+          Moved "{notice.name}" to the trash.
+          <button aria-label="Undo delete" className="font-semibold underline cursor-pointer" onClick={() => api(`/cvs/${notice.id}/restore`, { method: 'POST' }).then(() => { setNotice(null); setReload((n) => n + 1); onChanged?.(); })}>Undo</button>
+        </div>
+      )}
       {err && <div role="alert" className="text-xs text-red-700">{err}</div>}
       {rows && rows.length > 0 && (
         <div className="flex items-center gap-3 text-xs text-slate-600">
@@ -113,9 +150,10 @@ export function SavedCvs({ canEdit, refreshKey, onOpen, onChanged }) {
             <button className={`${small} border-slate-300 inline-flex items-center gap-1`} onClick={() => setHistory(r)}><History className="w-3.5 h-3.5" />History</button>
             <button className={`${small} bg-emerald-700 border-emerald-700 text-white`} onClick={() => api(`/cvs/${r.id}`).then((x) => onOpen(x.cv))}>Open</button>
             {canEdit && <button className={`${small} border-red-300 text-red-700`}
-              onClick={() => confirm(`Delete "${r.name}"?`) && api(`/cvs/${r.id}`, { method: 'DELETE' }).then(() => { setReload((n) => n + 1); onChanged?.(); })}>Delete</button>}
+              onClick={() => api(`/cvs/${r.id}`, { method: 'DELETE' }).then(() => { setNotice({ id: r.id, name: r.name }); setReload((n) => n + 1); onChanged?.(); })}>Delete</button>}
           </div>
         </div>))}
+      </>}
       {history && <VersionHistory cv={history} canEdit={canEdit} onClose={() => setHistory(null)} onRestored={() => { setReload((n) => n + 1); onChanged?.(); }} />}
     </div>
   );

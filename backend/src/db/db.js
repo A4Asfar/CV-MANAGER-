@@ -23,6 +23,8 @@ if (!cols('users').includes('must_change')) db.exec('ALTER TABLE users ADD COLUM
 if (!cols('cvs').includes('rev')) db.exec('ALTER TABLE cvs ADD COLUMN rev INTEGER NOT NULL DEFAULT 1');
 if (!cols('cvs').includes('status')) db.exec("ALTER TABLE cvs ADD COLUMN status TEXT NOT NULL DEFAULT 'draft'");
 if (!cols('cvs').includes('tags')) db.exec("ALTER TABLE cvs ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'");
+if (!cols('cvs').includes('deleted_at')) db.exec('ALTER TABLE cvs ADD COLUMN deleted_at TEXT');
+if (!cols('cvs').includes('deleted_by')) db.exec('ALTER TABLE cvs ADD COLUMN deleted_by TEXT');
 db.exec('CREATE INDEX IF NOT EXISTS idx_versions_cv ON cv_versions (cv_id)');
 export const audit = (username, action, detail = '') => db.prepare('INSERT INTO audit (username, action, detail) VALUES (?,?,?)').run(username ?? null, action, String(detail));
 
@@ -31,3 +33,13 @@ export function tx(fn) {
   db.exec('BEGIN IMMEDIATE');
   try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }
 }
+
+export const TRASH_DAYS = 30;
+// Permanently removes CVs (and their versions) that have sat in the trash longer than TRASH_DAYS.
+export function purgeTrash() {
+  const old = db.prepare("SELECT id FROM cvs WHERE deleted = 1 AND deleted_at IS NOT NULL AND deleted_at < datetime('now', ?)").all(`-${TRASH_DAYS} days`).map((r) => r.id);
+  for (const id of old) purgeCv(id);
+  if (old.length) audit('system', 'trash_purged', `${old.length} CVs`);
+  return old.length;
+}
+export const purgeCv = (id) => tx(() => { db.prepare('DELETE FROM cv_versions WHERE cv_id = ?').run(id); db.prepare('DELETE FROM cvs WHERE id = ?').run(id); });

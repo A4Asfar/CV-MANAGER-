@@ -626,7 +626,7 @@ export default function App({ user, onLogout }) {
             SCREEN 3: STAFF CV BANK
         =================================================================== */}
         {activeView === 'bank' && (
-          <StaffBank onChanged={() => setLibKey((k) => k + 1)} canEdit={canEdit} libKey={libKey} onOpenSaved={handleOpenSaved} onLoadStaff={handleLoadStaffFromBank}
+          <StaffBank onChanged={() => setLibKey((k) => k + 1)} canEdit={canEdit} isAdmin={user.role === 'admin'} libKey={libKey} onOpenSaved={handleOpenSaved} onLoadStaff={handleLoadStaffFromBank}
             onNewBlank={() => { handleClearActiveToBlank(); setActiveView('studio'); }}
             onResetBlank={(id) => { handleSelectTemplate(id, true); handleClearActiveToBlank(); }} />
         )}

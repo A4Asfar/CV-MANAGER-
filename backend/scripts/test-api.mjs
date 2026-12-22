@@ -87,6 +87,22 @@ try {
   assert.equal((await call('GET', '/stats', null, viewer)).json.byStatus.review, 1);
   await call('DELETE', `/cvs/${id2}`, null, ck);
 
+  // ---- trash ----
+  const t1 = (await call('POST', '/cvs', { name: 'To trash', templateId: 'world_bank', data: { a: 1 } }, ed)).json.id;
+  assert.equal((await call('DELETE', `/cvs/${t1}`, null, ed)).status, 200);
+  assert.equal((await call('DELETE', `/cvs/${t1}`, null, ed)).status, 404, 'cannot delete twice');
+  assert.equal((await call('GET', `/cvs/${t1}`, null, ed)).status, 404, 'trashed CV is hidden');
+  assert.equal((await call('GET', '/cvs/trash', null, viewer)).status, 403, 'viewers cannot see the trash');
+  const trash = (await call('GET', '/cvs/trash', null, ed)).json;
+  assert.ok(trash.cvs.some((c) => c.id === t1 && c.deleted_by === 'eddie'));
+  assert.equal((await call('POST', `/cvs/${t1}/restore`, null, ed)).status, 200);
+  assert.equal((await call('GET', `/cvs/${t1}`, null, ed)).status, 200, 'restored CV is back');
+  assert.equal((await call('POST', `/cvs/${t1}/restore`, null, ed)).status, 404, 'restore only works on trashed CVs');
+  await call('DELETE', `/cvs/${t1}`, null, ed);
+  assert.equal((await call('DELETE', `/cvs/${t1}/permanent`, null, ed)).status, 403, 'editor cannot purge');
+  assert.equal((await call('DELETE', `/cvs/${t1}/permanent`, null, ck)).status, 200, 'admin purges');
+  assert.equal((await call('POST', `/cvs/${t1}/restore`, null, ed)).status, 404, 'purged is gone for good');
+
   assert.equal((await call('PATCH', '/users/1', { active: false }, ck)).status, 400, 'last admin protected');
   const docx = await call('POST', '/cv/generate-docx', { templateId: 'world_bank', data: { nameOfPerson: 'A B' } }, viewer);
   assert.equal(docx.status, 200); assert.match(docx.res.headers.get('content-type'), /wordprocessingml/);
