@@ -60,8 +60,6 @@ export function WorldBankFormEditor({ data, setData, activeTab }) {
       arr[i] = v;
       return { ...p, [k]: arr };
     });
-  const delStr = (k, i) => setData((p) => ({ ...p, [k]: p[k].filter((_, idx) => idx !== i) }));
-
   const addRow = (k, row) => setData((p) => ({ ...p, [k]: [...p[k], row] }));
   const updRow = (k, i, f, v) =>
     setData((p) => {
@@ -69,8 +67,6 @@ export function WorldBankFormEditor({ data, setData, activeTab }) {
       arr[i] = { ...arr[i], [f]: v };
       return { ...p, [k]: arr };
     });
-  const delRow = (k, i) => setData((p) => ({ ...p, [k]: p[k].filter((_, idx) => idx !== i) }));
-
   if (activeTab === 'sec1') {
     return (
       <div className="space-y-4">
@@ -355,9 +351,6 @@ export function WorldBankFormEditor({ data, setData, activeTab }) {
         arr[i] = { ...arr[i], [f]: v };
         return { ...p, experiences: arr };
       });
-    const delExp = (i) =>
-      setData((p) => ({ ...p, experiences: p.experiences.filter((_, idx) => idx !== i) }));
-
     const addMiscTask = (expIdx) =>
       setData((p) => {
         const arr = [...p.experiences];
@@ -375,18 +368,6 @@ export function WorldBankFormEditor({ data, setData, activeTab }) {
         arr[expIdx] = { ...arr[expIdx], miscellaneousTasks: tasks };
         return { ...p, experiences: arr };
       });
-    const delMiscTask = (expIdx, tIdx) =>
-      setData((p) => {
-        const arr = [...p.experiences];
-        arr[expIdx] = {
-          ...arr[expIdx],
-          miscellaneousTasks: (arr[expIdx].miscellaneousTasks || []).filter(
-            (_, idx) => idx !== tIdx
-          )
-        };
-        return { ...p, experiences: arr };
-      });
-
     const addProj = (expIdx) =>
       setData((p) => {
         const arr = [...p.experiences];
@@ -407,16 +388,6 @@ export function WorldBankFormEditor({ data, setData, activeTab }) {
         arr[expIdx] = { ...arr[expIdx], projects: projs };
         return { ...p, experiences: arr };
       });
-    const delProj = (expIdx, pIdx) =>
-      setData((p) => {
-        const arr = [...p.experiences];
-        arr[expIdx] = {
-          ...arr[expIdx],
-          projects: arr[expIdx].projects.filter((_, idx) => idx !== pIdx)
-        };
-        return { ...p, experiences: arr };
-      });
-
     const addProjSubItem = (expIdx, pIdx) =>
       setData((p) => {
         const arr = [...p.experiences];
@@ -438,18 +409,6 @@ export function WorldBankFormEditor({ data, setData, activeTab }) {
         arr[expIdx] = { ...arr[expIdx], projects: projs };
         return { ...p, experiences: arr };
       });
-    const delProjSubItem = (expIdx, pIdx, sIdx) =>
-      setData((p) => {
-        const arr = [...p.experiences];
-        const projs = [...arr[expIdx].projects];
-        projs[pIdx] = {
-          ...projs[pIdx],
-          subItems: (projs[pIdx].subItems || []).filter((_, idx) => idx !== sIdx)
-        };
-        arr[expIdx] = { ...arr[expIdx], projects: projs };
-        return { ...p, experiences: arr };
-      });
-
     return (
       <div className="space-y-6">
         <div className="space-y-3">

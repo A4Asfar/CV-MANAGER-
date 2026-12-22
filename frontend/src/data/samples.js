@@ -1,4 +1,3 @@
-import { createBlankCustomData } from './schemas.js';
 
 const SAMPLE_WORLD_BANK_FULL_DATA = {
   proposedPosition: 'TEAM LEADER',

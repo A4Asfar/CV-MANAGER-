@@ -12,6 +12,7 @@ export function AdminPanel({ me, onClose }) {
   const [msg, setMsg] = useState('');
   const isAdmin = me.role === 'admin';
   const load = () => isAdmin && Promise.all([api('/users'), api('/audit')]).then(([u, a]) => { setUsers(u.users); setLog(a.entries); }).catch((e) => setMsg(e.message));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, []);
   const run = async (fn, ok) => { try { await fn(); setMsg(ok); load(); } catch (e) { setMsg(e.message); } };
   return (

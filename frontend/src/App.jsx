@@ -35,7 +35,7 @@ FileText,
   BookOpen,
   FileSpreadsheet
 } from 'lucide-react';
-import { createBlankWorldBankData, createBlankADBData, createBlankCustomData } from './data/schemas.js';
+import { createBlankWorldBankData } from './data/schemas.js';
 import { SAMPLE_WORLD_BANK_FULL_DATA, RAW_SAMPLE_PARTIAL_CV } from './data/samples.js';
 import { TemplateRegistry } from './components/TemplateRegistry.jsx';
 import { StaffBank } from './components/StaffBank.jsx';
@@ -58,6 +58,8 @@ import { api } from './lib/api.js';
 import { ModernPreview } from './components/ModernPreview.jsx';
 import { SCHEMAS, blankFromSchema, countFields, SAMPLE_ADB_SCHEMA_DATA, SAMPLE_STANDARD_DATA, RAW_SAMPLE_ADB } from './data/formSchemas.js';
 import { WorldBankPreview } from './components/WorldBankPreview.jsx';
+
+const ICONS = { User, GraduationCap, Briefcase, Award, FileCheck2 };
 
 export default function App({ user, onLogout }) {
   const canEdit = user.role !== 'viewer';
@@ -328,7 +330,6 @@ export default function App({ user, onLogout }) {
     showToast('JSON payload copied to clipboard.');
   };
 
-  const ICONS = { User, GraduationCap, Briefcase, Award, FileCheck2 };
   const templateTabs = useMemo(() => {
     if (SCHEMAS[selectedTemplate]) return SCHEMAS[selectedTemplate].groups.map((g) => ({ id: g.id, label: g.label, icon: ICONS[g.icon] }));
     if (selectedTemplate === 'custom_builder') return [{ id: 'sec1', label: 'Document Blocks', icon: Layers }];

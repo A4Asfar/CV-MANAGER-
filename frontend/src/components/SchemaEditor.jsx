@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Rows } from './CustomBuilderEditor.jsx';
 import { setAt } from './Repeatable.jsx';
 import { FormInput } from './common.jsx';
