@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import multer from 'multer';
 import { generateDocx } from './generators/docxGenerator.js';
 import { extractCv, SUPPORTED } from './parsers/cvParser.js';
@@ -13,7 +15,12 @@ import { authRouter } from './auth/routes.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
-app.use(cors({ exposedHeaders: ['Content-Disposition'] }));
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
+app.disable('x-powered-by');
+// Same-origin by default (UI is served by this server / Vite proxy). Set CORS_ORIGIN=https://host to allow another origin.
+app.use(cors({ origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : false, credentials: true, exposedHeaders: ['Content-Disposition'] }));
+app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:', 'blob:'], objectSrc: ["'none'"], upgradeInsecureRequests: null } }, strictTransportSecurity: false, crossOriginEmbedderPolicy: false }));
+app.use('/api', rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Slow down.' } }));
 app.use(express.json({ limit: '10mb' }));
 
 app.use(sessionMiddleware);
@@ -56,5 +63,15 @@ if (fs.existsSync(dist)) {
   app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
 }
 
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
+// eslint-disable-next-line no-unused-vars
+app.use((err, _req, res, _next) => {
+  if (err.type === 'entity.too.large' || err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'Payload too large.' });
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON.' });
+  console.error(err);
+  res.status(500).json({ error: 'Internal server error.' });
+});
+
 const port = process.env.PORT || 3001;
-app.listen(port, () => console.log(`NESPAK CV Manager on http://localhost:${port}`));
+const server = app.listen(port, () => console.log(`NESPAK CV Manager on http://localhost:${port}`));
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => server.close(() => process.exit(0)));
