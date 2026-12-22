@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import multer from 'multer';
 import { generateDocx } from './generators/docxGenerator.js';
@@ -17,6 +18,7 @@ const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
 if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
 app.disable('x-powered-by');
+app.use(compression());
 // Same-origin by default (UI is served by this server / Vite proxy). Set CORS_ORIGIN=https://host to allow another origin.
 app.use(cors({ origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : false, credentials: true, exposedHeaders: ['Content-Disposition'] }));
 app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:', 'blob:'], objectSrc: ["'none'"], upgradeInsecureRequests: null } }, strictTransportSecurity: false, crossOriginEmbedderPolicy: false }));
@@ -59,7 +61,8 @@ app.post('/api/cv/generate-docx', requireRole('viewer'), async (req, res) => {
 // One-port deployment: serve the built React app (frontend/dist) next to the API.
 const dist = path.resolve(here, '../../frontend/dist');
 if (fs.existsSync(dist)) {
-  app.use(express.static(dist));
+  app.use('/assets', express.static(path.join(dist, 'assets'), { maxAge: '1y', immutable: true })); // hashed filenames
+  app.use(express.static(dist, { maxAge: 0 }));
   app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
 }
 

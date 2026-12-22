@@ -60,3 +60,12 @@ export function useTheme() {
   useEffect(() => { document.documentElement.classList.toggle('dark', dark); localStorage.setItem('nespak_theme', dark ? 'dark' : 'light'); }, [dark]);
   return [dark, () => setDark((d) => !d)];
 }
+
+// Close a modal on Escape.
+export function useEscape(onClose) {
+  useEffect(() => {
+    const h = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [onClose]);
+}

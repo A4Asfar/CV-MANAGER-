@@ -17,7 +17,7 @@ export function AppHeader(p) {
   const { user, canEdit, selectedTemplate, badge, fieldStats, activeView, mobileView } = p;
   const pct = fieldStats.total ? Math.round((fieldStats.filled / fieldStats.total) * 100) : 0;
   return (
-    <header className="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
+    <header className="no-print bg-white border-b border-slate-200 md:sticky top-0 z-30">
       <div className="px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-2.5 mr-2">
           <div className="bg-emerald-700 text-white font-serif font-bold px-2.5 py-1 rounded tracking-widest text-xs">NESPAK</div>
@@ -49,7 +49,7 @@ export function AppHeader(p) {
         </div>
       </div>
 
-      <div className="bg-slate-50 border-t border-slate-200 px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="bg-slate-50 border-t border-slate-200 px-4 py-1.5 flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-3 text-slate-600">
           <span className="font-medium">{badge}</span>
           <span className={p.dirty ? 'text-amber-600 font-medium' : 'text-slate-400'} aria-live="polite">
@@ -60,7 +60,7 @@ export function AppHeader(p) {
             {fieldStats.filled}/{fieldStats.total} filled
           </span>
         </div>
-        <div className="flex items-center gap-1 flex-wrap">
+        <div className="flex items-center gap-1 overflow-x-auto max-w-full whitespace-nowrap pb-0.5 sm:flex-wrap sm:overflow-visible">
           <button onClick={p.onUndo} disabled={!p.canUndo} title="Undo (Ctrl+Z)" className={`${ghost} disabled:opacity-40`}><Undo2 className="w-3.5 h-3.5" /><span className="sr-only">Undo</span></button>
           <button onClick={p.onRedo} disabled={!p.canRedo} title="Redo (Ctrl+Y)" className={`${ghost} disabled:opacity-40`}><Redo2 className="w-3.5 h-3.5" /><span className="sr-only">Redo</span></button>
           <button onClick={p.onCheck} title="List blank fields" className={ghost}><ClipboardCheck className="w-3.5 h-3.5" />Check{p.missingCount > 0 && <span className="bg-amber-100 text-amber-800 rounded-full px-1.5 text-[10px] font-semibold">{p.missingCount}</span>}</button>

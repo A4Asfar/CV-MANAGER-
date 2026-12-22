@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { History, Download, Search, X } from 'lucide-react';
+import { useEscape } from '../lib/useEditor.js';
 import { api, downloadFile } from '../lib/api.js';
 
 const NAMES = { world_bank: 'World Bank', adb_short: 'ADB / Donor', nespak_standard: 'NESPAK Standard', custom_builder: 'Custom' };
@@ -9,6 +10,7 @@ const small = 'text-xs font-semibold rounded-md px-2.5 py-1 border cursor-pointe
 const changedKeys = (a = {}, b = {}) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
 
 function VersionHistory({ cv, canEdit, onClose, onRestored }) {
+  useEscape(onClose);
   const [versions, setVersions] = useState(null);
   const [current, setCurrent] = useState(null);
   const [diffs, setDiffs] = useState({});

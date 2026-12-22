@@ -1,8 +1,10 @@
+import { useEscape } from '../lib/useEditor.js';
 import React from 'react';
 import { CheckCircle2, AlertTriangle, X } from 'lucide-react';
 
 // Checklist of blank fields for the active CV; shown before export or on demand.
 export function CompletenessPanel({ missing, onClose, onContinue, continueLabel }) {
+  useEscape(onClose);
   return (
     <div className="no-print fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div role="dialog" aria-label="Completeness check" className="bg-white rounded-xl w-full max-w-md max-h-[80vh] overflow-y-auto p-5 space-y-3" onClick={(e) => e.stopPropagation()}>

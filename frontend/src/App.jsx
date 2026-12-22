@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
 FileText,
   Printer,
@@ -40,7 +40,7 @@ import { createBlankWorldBankData } from './data/schemas.js';
 import { SAMPLE_WORLD_BANK_FULL_DATA, RAW_SAMPLE_PARTIAL_CV } from './data/samples.js';
 import { Dashboard } from './components/Dashboard.jsx';
 import { CompletenessPanel } from './components/CompletenessPanel.jsx';
-import { useUndo, useDraft, useTheme } from './lib/useEditor.js';
+import { useUndo, useDraft, useTheme, useEscape } from './lib/useEditor.js';
 import { missingFields } from './lib/completeness.js';
 import { TemplateRegistry } from './components/TemplateRegistry.jsx';
 import { StaffBank } from './components/StaffBank.jsx';
@@ -129,18 +129,22 @@ export default function App({ user, onLogout }) {
     setSelectedTemplate(d.template); setLayout(d.layout || 'classic'); setCvId(d.cvId ?? null);
     showToast('Draft restored.');
   };
+  useEscape(() => setIsExtractorOpen(false));
   const missing = useMemo(() => missingFields(selectedTemplate, activeTemplateData), [selectedTemplate, activeTemplateData]);
+  const saveRef = useRef(null);
   const [check, setCheck] = useState(null); // null | { onContinue?, label? }
   useEffect(() => {
     const warn = (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } };
     const keys = (e) => {
-      if (!(e.ctrlKey || e.metaKey) || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+      if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
+      if (k === 's') { e.preventDefault(); if (canEdit) saveRef.current?.(); return; }
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
       if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
     };
     window.addEventListener('beforeunload', warn); window.addEventListener('keydown', keys);
     return () => { window.removeEventListener('beforeunload', warn); window.removeEventListener('keydown', keys); };
-  }, [dirty, undo, redo]);
+  }, [dirty, undo, redo, canEdit]);
 
   // Fold `from` into the master, then fill blank fields of `to` from it (never overwrites typed values).
   const carryOver = (from, to) => {
@@ -308,6 +312,7 @@ export default function App({ user, onLogout }) {
       showToast('Saved to library (new version recorded).');
     } catch (e) { showToast('Save failed: ' + e.message); }
   };
+  useEffect(() => { saveRef.current = handleSaveLibrary; });
   const handleOpenSaved = (cv) => {
     setLayout(cv.layout || 'classic');
     setSelectedTemplate(cv.template_id);
@@ -411,7 +416,7 @@ export default function App({ user, onLogout }) {
 
       {/* Toast Feedback */}
       {toastMessage && (
-        <div className="no-print fixed bottom-5 right-5 z-50 bg-white text-emerald-950 border-2 border-emerald-600 px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium max-w-md">
+        <div role="status" aria-live="polite" className="no-print fixed bottom-5 right-5 z-50 bg-white text-emerald-950 border-2 border-emerald-600 px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium max-w-md">
           <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
           <span>{toastMessage}</span>
         </div>
@@ -459,14 +464,11 @@ export default function App({ user, onLogout }) {
             })}
           </nav>
 
-          <div className="hidden md:block p-3 m-2.5 bg-emerald-50/80 border border-emerald-200 rounded-xl space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
-              <Database className="w-3.5 h-3.5 text-emerald-700" />
-              <span>21-Page Schema Ready</span>
-            </div>
-            <p className="text-[11px] text-emerald-800/85 leading-relaxed">
-              Every heading & subheading from the NESPAK World Bank CV is locked. Unsupplied fields stay strictly <code className="font-mono font-bold">""</code>.
-            </p>
+          <div className="hidden md:block p-3 m-2.5 border border-slate-200 rounded-lg text-[11px] text-slate-500 space-y-1">
+            <div className="font-semibold text-slate-700">Shortcuts</div>
+            <div><kbd className="font-mono">Ctrl+S</kbd> save to library</div>
+            <div><kbd className="font-mono">Ctrl+Z</kbd> / <kbd className="font-mono">Ctrl+Y</kbd> undo / redo</div>
+            <div><kbd className="font-mono">Esc</kbd> close dialog</div>
           </div>
         </aside>
 

@@ -11,6 +11,7 @@
     "test": "node scripts/test-all.mjs && node scripts/test-modern.mjs && node scripts/test-template.mjs && node scripts/test-api.mjs"
   },
   "dependencies": {
+    "compression": "^1.8.2",
     "cors": "^2.8.6",
     "docx": "^9.16.2",
     "express": "^5.3.0",
