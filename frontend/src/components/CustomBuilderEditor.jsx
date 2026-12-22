@@ -3,7 +3,7 @@ import { Plus, Eye, EyeOff } from 'lucide-react';
 import { ItemTools, moveItem, dupItem, delItem, editAt, COLLAPSE_CLASS } from './Repeatable.jsx';
 import { BLOCK_TYPES, createBlock, newId } from '../lib/builder.js';
 
-const inp = 'w-full text-sm border border-emerald-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-emerald-600';
+import { editorInput as inp } from '../lib/ui.js';
 const addBtn = 'inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 px-2 py-1 rounded-md cursor-pointer';
 
 export function Rows({ path, items, setData, render, blank, addLabel }) {

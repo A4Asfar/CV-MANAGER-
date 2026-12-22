@@ -3,7 +3,7 @@ import { Rows } from './CustomBuilderEditor.jsx';
 import { setAt } from './Repeatable.jsx';
 import { FormInput } from './common.jsx';
 
-const inp = 'w-full text-sm border border-emerald-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-emerald-600';
+import { editorInput as inp } from '../lib/ui.js';
 const blankRow = (cols) => Object.fromEntries(cols.map((c) => [c.key, '']));
 const num = (schema, s) => (schema.numbered && s._n ? `${s._n}. ` : '');
 

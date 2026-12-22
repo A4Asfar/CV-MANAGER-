@@ -1,8 +1,8 @@
 // Which fields of a CV are still blank. Shared by the editor (live checklist) and the server (dashboard).
 import { SCHEMAS } from '../data/formSchemas.js';
 
-const ALIASES = { adb_tech6: 'adb_short', custom_dynamic: 'custom_builder' };
-const canonical = (id) => ALIASES[id] ?? id;
+export const ALIASES = { adb_tech6: 'adb_short', custom_dynamic: 'custom_builder' };
+export const canonical = (id) => ALIASES[id] ?? id;
 
 const WB_SCALARS = [['proposedPosition', 'Proposed Position'], ['nameOfFirm', 'Name of Firm'], ['nameOfPerson', 'Name of Person'], ['nationality', 'Nationality'],
   ['dobAndPlace', 'Date & Place of Birth'], ['profession', 'Profession'], ['positionInFirm', 'Position in Firm'], ['specializationInFirm', 'Specialization in Firm'],

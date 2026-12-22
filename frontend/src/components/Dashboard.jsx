@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { FileText, AlertTriangle, Users, Layers } from 'lucide-react';
 import { api } from '../lib/api.js';
 
-const NAMES = { world_bank: 'World Bank', adb_short: 'ADB / Donor', nespak_standard: 'NESPAK Standard', custom_builder: 'Custom' };
+import { TEMPLATE_LABELS as NAMES } from '../data/catalog.js';
 
 const Stat = ({ icon: Icon, label, value, tone = 'text-emerald-700' }) => (
   <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3">

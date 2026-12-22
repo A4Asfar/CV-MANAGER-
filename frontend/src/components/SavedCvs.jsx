@@ -3,7 +3,7 @@ import { History, Download, Search, X } from 'lucide-react';
 import { useEscape } from '../lib/useEditor.js';
 import { api, downloadFile } from '../lib/api.js';
 
-const NAMES = { world_bank: 'World Bank', adb_short: 'ADB / Donor', nespak_standard: 'NESPAK Standard', custom_builder: 'Custom' };
+import { TEMPLATE_LABELS as NAMES } from '../data/catalog.js';
 const field = 'text-xs border border-slate-300 rounded-md px-2.5 py-1.5 bg-white text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20';
 const small = 'text-xs font-semibold rounded-md px-2.5 py-1 border cursor-pointer disabled:opacity-50';
 

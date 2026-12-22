@@ -1,17 +1,11 @@
 import React from 'react';
+import { TEMPLATE_LABELS } from '../data/catalog.js';
 import { FileText, Printer, Download, Trash2, Sparkles, RotateCcw, Database, FolderOpen, FileSpreadsheet, LogOut, Save, User, Undo2, Redo2, Moon, Sun, ClipboardCheck } from 'lucide-react';
 
 const btn = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-md border transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 disabled:opacity-50';
 const primary = `${btn} bg-emerald-700 border-emerald-700 text-white hover:bg-emerald-800`;
 const secondary = `${btn} bg-white border-slate-300 text-slate-700 hover:bg-slate-50`;
 const ghost = 'inline-flex items-center gap-1.5 text-xs font-medium px-2 py-1 rounded text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40';
-
-const TEMPLATES = [
-  ['world_bank', 'World Bank (full schema)'],
-  ['adb_short', 'ADB / Donor (FORM TECH-6)'],
-  ['nespak_standard', 'NESPAK Standard'],
-  ['custom_builder', 'Custom template builder'],
-];
 
 export function AppHeader(p) {
   const { user, canEdit, selectedTemplate, badge, fieldStats, activeView, mobileView } = p;
@@ -32,7 +26,7 @@ export function AppHeader(p) {
             onChange={(e) => p.onSelectTemplate(e.target.value)}
             className="bg-white text-slate-900 text-sm rounded-md px-2.5 py-1 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 cursor-pointer"
           >
-            {TEMPLATES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            {Object.entries(TEMPLATE_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </div>
 

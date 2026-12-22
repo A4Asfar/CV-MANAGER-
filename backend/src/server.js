@@ -13,6 +13,11 @@ import { TEMPLATE_IDS } from './schemas/templateSchemas.js';
 import { sessionMiddleware, requireRole, ensureAdmin } from './auth/auth.js';
 import { authRouter } from './auth/routes.js';
 
+// Known errors carry .status and a safe message; anything else is logged and hidden behind a generic one.
+const fail = (res, e, generic) => {
+  if (!e.status) console.error(e);
+  res.status(e.status || 500).json({ error: e.status ? e.message : generic, detail: e.status ? undefined : e.message });
+};
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
@@ -35,10 +40,7 @@ app.post('/api/cv/extract', requireRole('editor'), upload.single('file'), async 
   if (!req.file) return res.status(400).json({ error: 'No file uploaded (field name: "file").' });
   try {
     res.json(await extractCv(req.file, req.body.templateId || 'world_bank'));
-  } catch (e) {
-    if (!e.status) console.error(e);
-    res.status(e.status || 500).json({ error: e.status ? e.message : 'Extraction failed', detail: e.status ? undefined : e.message });
-  }
+  } catch (e) { fail(res, e, 'Extraction failed'); }
 });
 
 app.post('/api/cv/generate-docx', requireRole('viewer'), async (req, res) => {
@@ -52,10 +54,7 @@ app.post('/api/cv/generate-docx', requireRole('viewer'), async (req, res) => {
       'Content-Disposition': `attachment; filename="NESPAK_${name}.docx"`
     });
     res.send(buf);
-  } catch (e) {
-    if (!e.status) console.error(e);
-    res.status(e.status || 500).json({ error: e.status ? e.message : 'Generation failed', detail: e.status ? undefined : e.message });
-  }
+  } catch (e) { fail(res, e, 'Generation failed'); }
 });
 
 // One-port deployment: serve the built React app (frontend/dist) next to the API.

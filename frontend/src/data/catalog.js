@@ -146,3 +146,6 @@ const GALLERY = [
   { id: 'g_cus', templateId: 'custom_builder', layout: 'classic', category: 'custom', name: 'Custom Dynamic Builder', desc: 'Build your own blocks from scratch.', thumb: 'blocks' }
 ];
 export { GALLERY, TEMPLATE_CATALOG, STAFF_CV_BANK, API_ENDPOINTS };
+
+// Short names for dropdowns, filters and charts (single source of truth).
+export const TEMPLATE_LABELS = { world_bank: 'World Bank', adb_short: 'ADB / Donor', nespak_standard: 'NESPAK Standard', custom_builder: 'Custom' };
