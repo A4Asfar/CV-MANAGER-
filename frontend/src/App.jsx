@@ -7,6 +7,7 @@ import { SideNav } from './components/SideNav.jsx';
 import { Studio } from './components/Studio.jsx';
 import { ExtractorModal } from './components/ExtractorModal.jsx';
 import { Toast } from './components/Toast.jsx';
+import { BrandBanner, BrandFooter } from './components/Brand.jsx';
 import { ExtractReview } from './components/ExtractReview.jsx';
 import { Dashboard } from './components/Dashboard.jsx';
 import { CompletenessPanel } from './components/CompletenessPanel.jsx';
@@ -318,6 +319,7 @@ export default function App({ user, onLogout }) {
   return (
     <div className="min-h-screen bg-emerald-50/40 text-emerald-950 flex flex-col font-sans">
 
+      <BrandBanner />
       <AppHeader
         user={user} canEdit={canEdit} selectedTemplate={selectedTemplate} badge={TEMPLATE_CATALOG[selectedTemplate].badge}
         fieldStats={fieldStats} activeView={activeView} mobileView={mobileView} setMobileView={setMobileView}
@@ -364,6 +366,7 @@ export default function App({ user, onLogout }) {
       {/* =====================================================================
           RAW CV EXTRACTOR MODAL
       ===================================================================== */}
+      <BrandFooter />
       {review && <ExtractReview fileName={review.fileName} templateId={review.templateId} data={datas[review.templateId]} onChange={(k, v) => setters[review.templateId]((d) => ({ ...d, [k]: v }))} onClose={() => setReview(null)} />}
       {conflict && <ConflictDialog message={conflict} onClose={() => setConflict(null)} onOverwrite={() => handleSaveLibrary({ force: true })} onCopy={() => handleSaveLibrary({ asCopy: true })} />}
       {check && <CompletenessPanel missing={missing} onClose={() => setCheck(null)} onContinue={check.onContinue} continueLabel={check.label} />}

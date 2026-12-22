@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { LoginVisual } from './LoginVisual.jsx';
+import { BrandBanner, BrandFooter, BadgeLogo } from './Brand.jsx';
 
 const inp = 'w-full text-sm border border-slate-300 rounded-md px-3 py-2 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20';
 
@@ -28,25 +29,7 @@ function LoginScreen({ f, setF, err, busy, onSubmit }) {
   const field = 'w-full h-10 px-3.5 text-sm rounded-[10px] border-[1.5px] border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10 transition';
   return (
     <div className="min-h-screen lg:h-screen flex flex-col bg-white">
-      <header className="relative shrink-0 overflow-hidden bg-gradient-to-r from-[#022c1e] via-emerald-700 to-teal-600 border-b-[3px] border-amber-300/70 shadow-lg shadow-emerald-900/30">
-        <div aria-hidden="true" className="absolute inset-0 opacity-[0.12] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:20px_20px]" />
-        <div aria-hidden="true" className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-emerald-300/10" />
-        <div aria-hidden="true" className="absolute right-40 -bottom-32 w-64 h-64 rounded-full bg-amber-200/10" />
-        <div className="relative max-w-[1360px] mx-auto px-5 py-2.5 flex items-center gap-5">
-          <img src="/login/cv-manager-logo.svg" alt="" className="h-20 w-[88px] shrink-0 drop-shadow-[0_4px_12px_rgba(0,0,0,.35)]" />
-          <div className="min-w-0">
-            <h1 className="text-white font-extrabold uppercase tracking-wide text-xl sm:text-2xl leading-tight drop-shadow">CV <span className="text-amber-200">Manager</span></h1>
-            <div className="text-emerald-100 text-xs sm:text-[13px] font-semibold uppercase tracking-[0.18em] mt-1">Professional CVs &middot; Template &middot; Fill &middot; Print</div>
-          </div>
-          <div className="ml-auto hidden md:flex items-center gap-3">
-            <div className="text-right leading-tight">
-              <div className="text-white text-xs font-bold uppercase tracking-wider">NESPAK</div>
-              <div className="text-emerald-100 text-[11px] font-semibold">Islamabad Office</div>
-            </div>
-            <img src="/login/nespak-logo.png" alt="NESPAK" className="h-11 w-auto bg-white rounded-lg p-1.5 shadow-md" />
-          </div>
-        </div>
-      </header>
+      <BrandBanner />
 
       <main className="flex-1 min-h-0 grid lg:grid-cols-[40%_60%]">
         <section className="relative flex items-center justify-center p-6 bg-emerald-900 overflow-y-auto">
@@ -54,7 +37,7 @@ function LoginScreen({ f, setF, err, busy, onSubmit }) {
           <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-emerald-500/40 to-emerald-900/50" />
           <form onSubmit={onSubmit} className="relative w-full max-w-[400px] bg-white border border-emerald-200 rounded-2xl shadow-2xl shadow-black/40 px-8 py-6 space-y-4">
             <div className="text-center">
-              <img src="/login/nespak-logo.png" alt="NESPAK" className="h-14 w-auto mx-auto mb-2" />
+              <BadgeLogo className="w-24 h-24 mb-2" />
               <h2 className="text-xl font-bold text-emerald-950">Welcome to CV Manager</h2>
               <p className="text-sm text-slate-500">Please sign-in to your account!</p>
             </div>
@@ -80,9 +63,7 @@ function LoginScreen({ f, setF, err, busy, onSubmit }) {
         <LoginVisual />
       </main>
 
-      <footer className="shrink-0 h-10 flex items-center justify-center px-5 text-xs font-medium text-white bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-800">
-        &copy; {new Date().getFullYear()} National Engineering Services Pakistan (Pvt.) Limited. All rights reserved.
-      </footer>
+      <BrandFooter />
     </div>
   );
 }
@@ -97,9 +78,12 @@ function ForcedPasswordChange({ onDone, onLogout }) {
   };
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <form onSubmit={submit} className="bg-white border border-slate-200 rounded-xl shadow-sm p-8 w-full max-w-sm space-y-4">
-        <div><h1 className="text-lg font-semibold text-slate-900">Choose a new password</h1><p className="text-xs text-slate-500">You must replace your temporary password before continuing (min 10 characters).</p></div>
+    <div className="min-h-screen flex flex-col bg-white">
+      <BrandBanner />
+      <main className="flex-1 flex items-center justify-center p-6 bg-gradient-to-br from-emerald-100 via-emerald-50 to-teal-50">
+      <form onSubmit={submit} className="bg-white border border-emerald-200 rounded-2xl shadow-xl shadow-emerald-900/10 p-8 w-full max-w-sm space-y-4">
+        <BadgeLogo className="w-20 h-20" />
+        <div className="text-center"><h2 className="text-lg font-semibold text-slate-900">Choose a new password</h2><p className="text-xs text-slate-500">You must replace your temporary password before continuing (min 10 characters).</p></div>
         <input className={inp} type="password" autoComplete="current-password" placeholder="Current (temporary) password" value={f.current} onChange={set('current')} />
         <input className={inp} type="password" autoComplete="new-password" placeholder="New password" value={f.next} onChange={set('next')} />
         <input className={inp} type="password" autoComplete="new-password" placeholder="Repeat new password" value={f.again} onChange={set('again')} />
@@ -107,6 +91,8 @@ function ForcedPasswordChange({ onDone, onLogout }) {
         <button className="w-full bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold py-2 rounded-md cursor-pointer">Save password</button>
         <button type="button" onClick={onLogout} className="w-full text-xs text-slate-500 hover:text-slate-800 cursor-pointer">Sign out</button>
       </form>
+      </main>
+      <BrandFooter />
     </div>
   );
 }

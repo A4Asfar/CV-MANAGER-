@@ -12,11 +12,6 @@ export function AppHeader(p) {
   return (
     <header className="no-print bg-white border-b border-slate-200 md:sticky top-0 z-30">
       <div className="px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="flex items-center gap-2.5 mr-2">
-          <div className="bg-emerald-700 text-white font-serif font-bold px-2.5 py-1 rounded tracking-widest text-xs">NESPAK</div>
-          <h1 className="font-semibold text-sm text-slate-900 tracking-tight">CV Manager</h1>
-        </div>
-
         <div className="flex items-center gap-2">
           <label htmlFor="template-select" className="text-xs font-medium text-slate-500">Template</label>
           <select
