@@ -1,9 +1,12 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { FileText, Edit3, CheckCircle2, AlertCircle, Sparkles, Layers, BarChart3, User, GraduationCap, Briefcase, Award, Code, X, Eye, FileCheck2, LayoutGrid, ZoomIn, ZoomOut, FolderOpen } from 'lucide-react';
 import { createBlankWorldBankData } from './data/schemas.js';
 import { SAMPLE_WORLD_BANK_FULL_DATA, RAW_SAMPLE_PARTIAL_CV } from './data/samples.js';
 import { CvMeta } from './components/CvMeta.jsx';
 import { ConflictDialog } from './components/ConflictDialog.jsx';
+import { SideNav } from './components/SideNav.jsx';
+import { Studio } from './components/Studio.jsx';
+import { ExtractorModal } from './components/ExtractorModal.jsx';
+import { Toast } from './components/Toast.jsx';
 import { ExtractReview } from './components/ExtractReview.jsx';
 import { Dashboard } from './components/Dashboard.jsx';
 import { CompletenessPanel } from './components/CompletenessPanel.jsx';
@@ -14,23 +17,13 @@ import { StaffBank } from './components/StaffBank.jsx';
 import { AppHeader } from './components/AppHeader.jsx';
 import { TEMPLATE_CATALOG } from './data/catalog.js';
 import { createBlankBuilderData } from './lib/builder.js';
-import { CustomBuilderEditor } from './components/CustomBuilderEditor.jsx';
-import { CustomBuilderPreview } from './components/CustomBuilderPreview.jsx';
 import { extractIntoTemplate } from './lib/extract.js';
 import { downloadDocx } from './lib/api.js';
-import { WorldBankFormEditor } from './components/WorldBankFormEditor.jsx';
 import { mapFromMaster, toMaster, mergeBlank } from './lib/master.js';
-import { StructureMap } from './components/StructureMap.jsx';
-import { SchemaEditor } from './components/SchemaEditor.jsx';
-import { SchemaPreview } from './components/SchemaPreview.jsx';
 import { uploadCv } from './lib/api.js';
 import { AdminPanel } from './components/AdminPanel.jsx';
 import { api } from './lib/api.js';
-import { ModernPreview } from './components/ModernPreview.jsx';
 import { SCHEMAS, blankFromSchema, countFields, SAMPLE_ADB_SCHEMA_DATA, SAMPLE_STANDARD_DATA, RAW_SAMPLE_ADB } from './data/formSchemas.js';
-import { WorldBankPreview } from './components/WorldBankPreview.jsx';
-
-const ICONS = { User, GraduationCap, Briefcase, Award, FileCheck2 };
 
 export default function App({ user, onLogout }) {
   const canEdit = user.role !== 'viewer';
@@ -54,7 +47,6 @@ export default function App({ user, onLogout }) {
   const [master, setMaster] = useState(createBlankWorldBankData);
 
   const [activeTab, setActiveTab] = useState('sec1');
-  const [previewZoom, setPreviewZoom] = useState(100);
   const [isExtractorOpen, setIsExtractorOpen] = useState(false);
   const [rawInputText, setRawInputText] = useState(RAW_SAMPLE_PARTIAL_CV);
   const [toastMessage, setToastMessage] = useState(null);
@@ -321,27 +313,7 @@ export default function App({ user, onLogout }) {
     }
   };
 
-  const templateTabs = useMemo(() => {
-    if (SCHEMAS[selectedTemplate]) return SCHEMAS[selectedTemplate].groups.map((g) => ({ id: g.id, label: g.label, icon: ICONS[g.icon] }));
-    if (selectedTemplate === 'custom_builder') return [{ id: 'sec1', label: 'Document Blocks', icon: Layers }];
-    if (selectedTemplate === 'world_bank') {
-      return [
-        { id: 'sec1', label: '1. Staff Biodata', icon: User },
-        { id: 'sec2', label: '2. Qualifications & Trainings', icon: Award },
-        { id: 'sec3', label: '3. Education & Ph.D. Thesis', icon: GraduationCap },
-        { id: 'sec4', label: '4. Employment & Projects', icon: Briefcase },
-        { id: 'sec5', label: '5. Skills & Languages', icon: Code }
-      ];
-    }
-    return [];
-  }, [selectedTemplate]);
 
-  const navItems = [
-    { id: 'templates', label: 'New CV', sub: 'Choose a template', icon: LayoutGrid },
-    { id: 'studio', label: 'CV Studio', sub: 'Fill in, preview, print', icon: Edit3 },
-    { id: 'bank', label: 'Library', sub: 'Staff & saved CVs', icon: FolderOpen },
-    { id: 'dashboard', label: 'Dashboard', sub: 'Overview', icon: BarChart3 }
-  ];
 
   return (
     <div className="min-h-screen bg-emerald-50/40 text-emerald-950 flex flex-col font-sans">
@@ -366,186 +338,18 @@ export default function App({ user, onLogout }) {
         </div>
       )}
 
-      {/* Toast Feedback */}
-      {toastMessage && (
-        <div role="status" aria-live="polite" className="no-print fixed bottom-5 right-5 z-50 bg-white text-emerald-950 border-2 border-emerald-600 px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium max-w-md">
-          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      <Toast message={toastMessage} />
 
       {/* =====================================================================
           SHELL BODY: LEFT GREEN & WHITE NAVIGATION RAIL + ACTIVE SCREEN
       ===================================================================== */}
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
-        <aside className="no-print w-full md:w-56 bg-white border-b md:border-b-0 md:border-r border-emerald-200 flex md:flex-col justify-between shrink-0">
-          <nav className="p-2.5 flex md:flex-col gap-1.5 overflow-x-auto w-full">
-            <div className="hidden md:block px-2.5 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-              Workspace Screens
-            </div>
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveView(item.id)}
-                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition whitespace-nowrap cursor-pointer border ${
-                    isActive
-                      ? 'bg-emerald-700 text-white border-emerald-700 shadow-2xs'
-                      : 'bg-white text-emerald-950 border-transparent hover:bg-emerald-50 hover:border-emerald-200'
-                  }`}
-                >
-                  <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      isActive ? 'text-white' : 'text-emerald-700'
-                    }`}
-                  />
-                  <div>
-                    <div className="text-xs font-bold leading-tight">{item.label}</div>
-                    <div
-                      className={`text-[10px] hidden md:block mt-0.5 ${
-                        isActive ? 'text-emerald-100' : 'text-emerald-700/75'
-                      }`}
-                    >
-                      {item.sub}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="hidden md:block p-3 m-2.5 border border-slate-200 rounded-lg text-[11px] text-slate-500 space-y-1">
-            <div className="font-semibold text-slate-700">Shortcuts</div>
-            <div><kbd className="font-mono">Ctrl+S</kbd> save to library</div>
-            <div><kbd className="font-mono">Ctrl+Z</kbd> / <kbd className="font-mono">Ctrl+Y</kbd> undo / redo</div>
-            <div><kbd className="font-mono">Esc</kbd> close dialog</div>
-          </div>
-        </aside>
+        <SideNav activeView={activeView} onSelect={setActiveView} />
 
         {/* ===================================================================
             SCREEN 1: CV STUDIO (SPLIT-SCREEN FORM EDITOR + LIVE A4 PREVIEW)
         =================================================================== */}
-        {activeView === 'studio' && (
-          <main className="flex-1 flex flex-col lg:flex-row overflow-hidden">
-            {/* LEFT PANEL (45%): STEP-PILL FORM EDITOR */}
-            <section
-              className={`no-print w-full lg:w-[45%] bg-white border-r border-emerald-200 flex flex-col h-[calc(100vh-104px)] ${
-                mobileView === 'preview' ? 'hidden lg:flex' : 'flex'
-              }`}
-            >
-              <div className="px-4 py-2 bg-emerald-50/70 border-b border-emerald-200 flex items-center justify-between gap-2">
-                <p className="text-xs text-emerald-950">
-                  <span className="font-bold text-emerald-800">Active Schema:</span>{' '}
-                  {TEMPLATE_CATALOG[selectedTemplate].name}
-                </p>
-              </div>
-
-              <StructureMap templateId={selectedTemplate} data={activeTemplateData} />
-
-              {/* Step-Pills Navigation Bar */}
-              <div className="px-3 py-2.5 border-b border-emerald-200 bg-white flex flex-wrap gap-1.5 shrink-0">
-                {templateTabs.map((tab) => {
-                  const Icon = tab.icon;
-                  const isActive = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full border transition cursor-pointer ${
-                        isActive
-                          ? 'bg-emerald-700 text-white border-emerald-700 shadow-2xs'
-                          : 'bg-emerald-50/60 text-emerald-900 border-emerald-200 hover:bg-emerald-100'
-                      }`}
-                    >
-                      <Icon
-                        className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-emerald-700'}`}
-                      />
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Dynamic Editor Body */}
-              <div className="flex-1 overflow-y-auto p-5 space-y-5 bg-white">
-                {selectedTemplate === 'world_bank' && (
-                  <WorldBankFormEditor data={wbData} setData={setWbData} activeTab={activeTab} />
-                )}
-                {selectedTemplate === 'adb_short' && (
-                  <SchemaEditor schema={SCHEMAS.adb_short} data={adbData} setData={setAdbData} activeTab={activeTab} />
-                )}
-                {selectedTemplate === 'custom_builder' && <CustomBuilderEditor data={builderData} setData={setBuilderData} />}
-                {selectedTemplate === 'nespak_standard' && (
-                  <SchemaEditor schema={SCHEMAS.nespak_standard} data={customData} setData={setCustomData} activeTab={activeTab} />
-                )}
-              </div>
-            </section>
-
-            {/* RIGHT PANEL (55%): REAL-TIME A4 DOCUMENT PREVIEW */}
-            <section
-              className={`w-full lg:w-[55%] bg-emerald-50/50 overflow-y-auto h-[calc(100vh-104px)] p-4 sm:p-6 flex flex-col items-center ${
-                mobileView === 'editor' ? 'hidden lg:flex' : 'flex'
-              }`}
-            >
-              <div className="no-print w-full max-w-[210mm] mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950 bg-white px-3.5 py-2 rounded-xl border border-emerald-200 shadow-2xs">
-                <span className="flex items-center gap-1.5 font-semibold">
-                  <Eye className="w-3.5 h-3.5 text-emerald-700" />
-                  Live Multi-Page A4 Preview — {TEMPLATE_CATALOG[selectedTemplate].badge}
-                </span>
-
-                <div className="flex items-center gap-1.5">
-                  <span className="text-emerald-700 font-medium mr-1 hidden sm:inline">
-                    Zoom:
-                  </span>
-                  <button
-                    onClick={() => setPreviewZoom(85)}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-xs font-semibold cursor-pointer ${
-                      previewZoom === 85
-                        ? 'bg-emerald-700 text-white border-emerald-700'
-                        : 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100'
-                    }`}
-                  >
-                    <ZoomOut className="w-3 h-3" />
-                    85%
-                  </button>
-                  <button
-                    onClick={() => setPreviewZoom(100)}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-xs font-semibold cursor-pointer ${
-                      previewZoom === 100
-                        ? 'bg-emerald-700 text-white border-emerald-700'
-                        : 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100'
-                    }`}
-                  >
-                    <ZoomIn className="w-3 h-3" />
-                    100%
-                  </button>
-                </div>
-              </div>
-
-              <div
-                style={{
-                  transform: `scale(${previewZoom / 100})`,
-                  transformOrigin: 'top center'
-                }}
-                className="transition-transform duration-150 w-full flex justify-center"
-              >
-                <div
-                  id="printable-cv-document"
-                  className="cv-serif bg-white text-black w-full max-w-[210mm] min-h-[297mm] shadow-md border border-emerald-200 px-[16mm] py-[14mm] text-[11pt] leading-[1.42] flex flex-col justify-between"
-                >
-                  {selectedTemplate === 'world_bank' && <WorldBankPreview data={wbData} />}
-                  {selectedTemplate === 'adb_short' && <SchemaPreview schema={SCHEMAS.adb_short} data={adbData} />}
-                  {selectedTemplate === 'custom_builder' && <CustomBuilderPreview data={builderData} />}
-                  {selectedTemplate === 'nespak_standard' && (layout === 'classic'
-                    ? <SchemaPreview schema={SCHEMAS.nespak_standard} data={customData} />
-                    : <ModernPreview layout={layout} data={customData} />)}
-                </div>
-              </div>
-            </section>
-          </main>
-        )}
+        {activeView === 'studio' && <Studio selectedTemplate={selectedTemplate} layout={layout} datas={datas} setters={setters} mobileView={mobileView} activeTab={activeTab} setActiveTab={setActiveTab} />}
 
         {activeView === 'dashboard' && <Dashboard refreshKey={libKey} onOpen={handleOpenSaved} />}
         {activeView === 'templates' && (
@@ -564,99 +368,7 @@ export default function App({ user, onLogout }) {
       {conflict && <ConflictDialog message={conflict} onClose={() => setConflict(null)} onOverwrite={() => handleSaveLibrary({ force: true })} onCopy={() => handleSaveLibrary({ asCopy: true })} />}
       {check && <CompletenessPanel missing={missing} onClose={() => setCheck(null)} onContinue={check.onContinue} continueLabel={check.label} />}
       {adminOpen && <AdminPanel me={user} onClose={() => setAdminOpen(false)} />}
-      {isExtractorOpen && (
-        <div className="no-print fixed inset-0 z-50 bg-emerald-950/25 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full shadow-xl border-2 border-emerald-600 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="px-5 py-4 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-emerald-700" />
-                <h2 className="font-bold text-base text-emerald-950">
-                  Extract Raw CV into {TEMPLATE_CATALOG[selectedTemplate].badge}
-                </h2>
-              </div>
-              <button
-                onClick={() => setIsExtractorOpen(false)}
-                className="text-emerald-800 hover:bg-emerald-100 p-1.5 rounded-lg cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-4 overflow-y-auto bg-white">
-              <div className="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-950 space-y-1">
-                <p className="font-bold flex items-center gap-1.5 text-emerald-800">
-                  <AlertCircle className="w-4 h-4 text-emerald-700" />
-                  Template-Specific Extraction & Blank-Field Rule:
-                </p>
-                <p>
-                  Raw text is mapped strictly into{' '}
-                  <strong>{TEMPLATE_CATALOG[selectedTemplate].name}</strong> fields. Any field
-                  missing from your input stays strictly <strong>blank ("")</strong>—never
-                  auto-filled or copied from another template.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => setRawInputText(RAW_SAMPLE_PARTIAL_CV)}
-                  className="text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 px-3 py-1.5 rounded-lg border border-emerald-300 transition cursor-pointer"
-                >
-                  Load Partial Junior Engineer CV (Test Blanks)
-                </button>
-                <button
-                  onClick={() => setRawInputText(RAW_SAMPLE_ADB)}
-                  className="text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 px-3 py-1.5 rounded-lg border border-emerald-300 transition cursor-pointer"
-                >
-                  Load Water/ADB Specialist Sample
-                </button>
-                <button
-                  onClick={() => setRawInputText('')}
-                  className="text-xs font-semibold bg-white hover:bg-emerald-50 text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 transition cursor-pointer"
-                >
-                  Clear Text
-                </button>
-              </div>
-
-              <label
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => { e.preventDefault(); handleUploadCv(e.dataTransfer.files[0]); }}
-                className="block border-2 border-dashed border-emerald-400 bg-emerald-50/50 hover:bg-emerald-50 rounded-xl p-5 text-center cursor-pointer">
-                <div className="text-sm font-bold text-emerald-900">Drop a CV here or click to upload</div>
-                <div className="text-[11px] text-emerald-800/80">.pdf, .docx, .txt — read on the server; fields not found stay blank (.doc: save as .docx first)</div>
-                <input type="file" accept=".pdf,.docx,.doc,.txt" className="hidden" onChange={(e) => { handleUploadCv(e.target.files[0]); e.target.value = ''; }} />
-              </label>
-
-              <div>
-                <label className="block text-xs font-bold text-emerald-950 mb-1.5">
-                  Paste Raw CV Text:
-                </label>
-                <textarea
-                  rows={10}
-                  value={rawInputText}
-                  onChange={(e) => setRawInputText(e.target.value)}
-                  className="w-full font-mono text-xs border border-emerald-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-emerald-600/25 bg-emerald-50/30 text-emerald-950"
-                />
-              </div>
-            </div>
-
-            <div className="px-5 py-3.5 bg-emerald-50/70 border-t border-emerald-200 flex items-center justify-end gap-2.5">
-              <button
-                onClick={() => setIsExtractorOpen(false)}
-                className="px-4 py-2 text-xs font-semibold text-emerald-900 bg-white hover:bg-emerald-50 border border-emerald-300 rounded-lg transition cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleRunExtraction}
-                className="px-4 py-2 text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg shadow-2xs flex items-center gap-1.5 transition cursor-pointer"
-              >
-                <FileText className="w-4 h-4" />
-                Extract into Active Template
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {isExtractorOpen && <ExtractorModal templateId={selectedTemplate} text={rawInputText} setText={setRawInputText} onUpload={handleUploadCv} onRun={handleRunExtraction} onClose={() => setIsExtractorOpen(false)} />}
     </div>
   );
 }
