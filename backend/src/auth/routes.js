@@ -1,6 +1,12 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import express from 'express';
+import JSZip from 'jszip';
 import { db, audit } from '../db/db.js';
-import { hashPassword, verifyPassword, passwordProblem, setSession, clearSession, requireRole, throttled, noteFail, clearFails } from './auth.js';
+import { generateDocx } from '../generators/docxGenerator.js';
+import { missingFields } from '../schemas/templateSchemas.js';
+import { hashPassword, verifyPassword, passwordProblem, setSession, clearSession, requireRole, requireUser, throttled, noteFail, clearFails } from './auth.js';
 
 export const authRouter = express.Router();
 const ROLES = ['admin', 'editor', 'viewer'];
@@ -12,16 +18,16 @@ authRouter.post('/auth/login', (req, res) => {
   const u = db.prepare('SELECT * FROM users WHERE username = ? AND active = 1').get(String(username));
   if (!u || !verifyPassword(String(password), u.pass_hash)) { noteFail(key); audit(username, 'login_failed', req.ip); return res.status(401).json({ error: 'Wrong username or password.' }); }
   clearFails(key); setSession(res, u); audit(u.username, 'login');
-  res.json({ user: { id: u.id, username: u.username, role: u.role } });
+  res.json({ user: { id: u.id, username: u.username, role: u.role, must_change: u.must_change } });
 });
 authRouter.post('/auth/logout', (req, res) => { clearSession(res); if (req.user) audit(req.user.username, 'logout'); res.json({ ok: true }); });
 authRouter.get('/auth/me', (req, res) => (req.user ? res.json({ user: req.user }) : res.status(401).json({ error: 'Not signed in.' })));
-authRouter.post('/auth/password', requireRole('viewer'), (req, res) => {
+authRouter.post('/auth/password', requireUser, (req, res) => {
   const { current = '', next = '' } = req.body ?? {};
   const u = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
   if (!verifyPassword(String(current), u.pass_hash)) return res.status(400).json({ error: 'Current password is wrong.' });
   const bad = passwordProblem(next); if (bad) return res.status(400).json({ error: bad });
-  db.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').run(hashPassword(next), u.id);
+  db.prepare('UPDATE users SET pass_hash = ?, must_change = 0 WHERE id = ?').run(hashPassword(next), u.id);
   audit(u.username, 'password_changed'); res.json({ ok: true });
 });
 
@@ -31,7 +37,7 @@ authRouter.post('/users', requireRole('admin'), (req, res) => {
   if (!/^[\w.-]{3,32}$/.test(username)) return res.status(400).json({ error: 'Username: 3-32 letters, digits, . _ -' });
   if (!ROLES.includes(role)) return res.status(400).json({ error: 'Invalid role.' });
   const bad = passwordProblem(password); if (bad) return res.status(400).json({ error: bad });
-  try { db.prepare('INSERT INTO users (username, pass_hash, role) VALUES (?,?,?)').run(username, hashPassword(password), role); }
+  try { db.prepare('INSERT INTO users (username, pass_hash, role, must_change) VALUES (?,?,?,1)').run(username, hashPassword(password), role); }
   catch { return res.status(409).json({ error: 'Username already exists.' }); }
   audit(req.user.username, 'user_created', `${username} (${role})`); res.status(201).json({ ok: true });
 });
@@ -44,13 +50,71 @@ authRouter.patch('/users/:id', requireRole('admin'), (req, res) => {
     return res.status(400).json({ error: 'Cannot remove the last active admin.' });
   if (role) { if (!ROLES.includes(role)) return res.status(400).json({ error: 'Invalid role.' }); db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, id); }
   if (active !== undefined) db.prepare('UPDATE users SET active = ? WHERE id = ?').run(active ? 1 : 0, id);
-  if (password) { const bad = passwordProblem(password); if (bad) return res.status(400).json({ error: bad }); db.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').run(hashPassword(password), id); }
+  if (password) { const bad = passwordProblem(password); if (bad) return res.status(400).json({ error: bad }); db.prepare('UPDATE users SET pass_hash = ?, must_change = 1 WHERE id = ?').run(hashPassword(password), id); }
   audit(req.user.username, 'user_updated', `${u.username}: ${JSON.stringify({ role, active, password: password ? '***' : undefined })}`); res.json({ ok: true });
 });
 authRouter.get('/audit', requireRole('admin'), (_q, res) => res.json({ entries: db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 200').all() }));
 
 // ---- CV library (SQLite, versioned) ----
-authRouter.get('/cvs', requireRole('viewer'), (_q, res) => res.json({ cvs: db.prepare('SELECT id, name, template_id, layout, updated_by, updated_at FROM cvs WHERE deleted = 0 ORDER BY updated_at DESC').all() }));
+const SORTS = { updated: 'updated_at DESC', name: 'name COLLATE NOCASE ASC', template: 'template_id ASC, name COLLATE NOCASE ASC' };
+authRouter.get('/cvs', requireRole('viewer'), (req, res) => {
+  const { q = '', template = '', sort = 'updated' } = req.query;
+  const where = ['deleted = 0'], args = [];
+  if (template) { where.push('template_id = ?'); args.push(String(template)); }
+  if (String(q).trim()) {
+    const like = `%${String(q).trim().replace(/[\\%_]/g, (c) => '\\' + c)}%`;
+    where.push("(name LIKE ? ESCAPE '\\' OR data LIKE ? ESCAPE '\\')"); args.push(like, like);
+  }
+  const rows = db.prepare(`SELECT id, name, template_id, layout, updated_by, updated_at FROM cvs WHERE ${where.join(' AND ')} ORDER BY ${SORTS[sort] || SORTS.updated}`).all(...args);
+  res.json({ cvs: rows });
+});
+authRouter.get('/stats', requireRole('viewer'), (_q, res) => {
+  const rows = db.prepare('SELECT id, name, template_id, data, updated_by, updated_at FROM cvs WHERE deleted = 0').all();
+  const byTemplate = {}; const incomplete = [];
+  for (const r of rows) {
+    byTemplate[r.template_id] = (byTemplate[r.template_id] || 0) + 1;
+    const missing = missingFields(r.template_id, JSON.parse(r.data));
+    if (missing.length) incomplete.push({ id: r.id, name: r.name, template_id: r.template_id, missing: missing.length });
+  }
+  incomplete.sort((a, b) => b.missing - a.missing);
+  res.json({
+    total: rows.length, byTemplate, incomplete: incomplete.slice(0, 8), incompleteCount: incomplete.length,
+    recent: db.prepare('SELECT id, name, template_id, updated_by, updated_at FROM cvs WHERE deleted = 0 ORDER BY updated_at DESC LIMIT 8').all(),
+    users: db.prepare('SELECT COUNT(*) c FROM users WHERE active = 1').get().c
+  });
+});
+authRouter.post('/cvs/bulk-docx', requireRole('viewer'), async (req, res) => {
+  const ids = [...new Set((req.body?.ids ?? []).map(Number).filter(Number.isInteger))].slice(0, 100);
+  if (!ids.length) return res.status(400).json({ error: 'No CVs selected.' });
+  const zip = new JSZip(), used = new Set();
+  for (const id of ids) {
+    const r = db.prepare('SELECT * FROM cvs WHERE id = ? AND deleted = 0').get(id);
+    if (!r) continue;
+    let base = r.name.replace(/[^\w.-]+/g, '_') || `CV_${id}`, n = base, i = 1;
+    while (used.has(n)) n = `${base}_${++i}`;
+    used.add(n);
+    zip.file(`${n}.docx`, await generateDocx(r.template_id, JSON.parse(r.data), r.layout));
+  }
+  if (!used.size) return res.status(404).json({ error: 'None of the selected CVs exist.' });
+  audit(req.user.username, 'bulk_export', `${used.size} CVs`);
+  res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="NESPAK_CVs.zip"' });
+  res.send(await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }));
+});
+authRouter.post('/cvs/:id/versions/:vid/restore', requireRole('editor'), (req, res) => {
+  const id = Number(req.params.id);
+  const v = db.prepare('SELECT * FROM cv_versions WHERE id = ? AND cv_id = ?').get(Number(req.params.vid), id);
+  if (!v || !db.prepare('SELECT 1 FROM cvs WHERE id = ? AND deleted = 0').get(id)) return res.status(404).json({ error: 'Not found.' });
+  db.prepare("UPDATE cvs SET data = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?").run(v.data, req.user.username, id);
+  db.prepare('INSERT INTO cv_versions (cv_id, data, saved_by) VALUES (?,?,?)').run(id, v.data, req.user.username);
+  audit(req.user.username, 'cv_restored', `#${id} from version ${v.id}`);
+  res.json({ ok: true });
+});
+authRouter.get('/admin/backup', requireRole('admin'), (req, res) => {
+  const file = path.join(os.tmpdir(), `cvbackup-${Date.now()}.db`);
+  db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+  audit(req.user.username, 'backup_downloaded');
+  res.download(file, `cvmanager-backup-${new Date().toISOString().slice(0, 10)}.db`, () => fs.rm(file, { force: true }, () => {}));
+});
 authRouter.get('/cvs/:id', requireRole('viewer'), (req, res) => {
   const r = db.prepare('SELECT * FROM cvs WHERE id = ? AND deleted = 0').get(Number(req.params.id));
   r ? res.json({ cv: { ...r, data: JSON.parse(r.data) } }) : res.status(404).json({ error: 'Not found.' });

@@ -24,11 +24,17 @@ try {
   assert.equal((await call('GET', '/cvs')).status, 401, 'library requires login');
   assert.equal((await call('POST', '/auth/login', { username: 'admin', password: 'wrong' })).status, 401);
   const admin = await call('POST', '/auth/login', { username: 'admin', password: 'TestPassword123' });
-  assert.equal(admin.status, 200); const ck = admin.cookie;
+  assert.equal(admin.status, 200); let ck = admin.cookie;
+  assert.equal(admin.json.user.must_change, 1, 'first login forces a password change');
+  assert.equal((await call('GET', '/cvs', null, ck)).json.code, 'must_change');
+  assert.equal((await call('POST', '/auth/password', { current: 'TestPassword123', next: 'NewAdminPass456' }, ck)).status, 200);
+  assert.equal((await call('GET', '/cvs', null, ck)).status, 200, 'unlocked after changing password');
 
   assert.equal((await call('POST', '/users', { username: 'vee', password: 'short', role: 'viewer' }, ck)).status, 400, 'weak password rejected');
   assert.equal((await call('POST', '/users', { username: 'vee', password: 'ViewerPass123', role: 'viewer' }, ck)).status, 201);
   const viewer = (await call('POST', '/auth/login', { username: 'vee', password: 'ViewerPass123' })).cookie;
+  assert.equal((await call('GET', '/cvs', null, viewer)).json.code, 'must_change', 'new users must change password too');
+  await call('POST', '/auth/password', { current: 'ViewerPass123', next: 'ViewerPass456' }, viewer);
   assert.equal((await call('GET', '/users', null, viewer)).status, 403, 'viewer cannot list users');
   assert.equal((await call('POST', '/cvs', { name: 'x', templateId: 'world_bank', data: {} }, viewer)).status, 403, 'viewer cannot save');
 
@@ -37,6 +43,19 @@ try {
   assert.equal((await call('PUT', `/cvs/${id}`, { name: 'Test CV', templateId: 'world_bank', data: { nameOfPerson: 'A C' } }, ck)).status, 200);
   assert.equal((await call('GET', `/cvs/${id}/versions`, null, viewer)).json.versions.length, 2, 'two versions kept');
   assert.equal((await call('GET', `/cvs/${id}`, null, viewer)).json.cv.data.nameOfPerson, 'A C');
+  assert.equal((await call('GET', '/cvs?q=A%20C', null, viewer)).json.cvs.length, 1, 'search finds CV content');
+  assert.equal((await call('GET', '/cvs?q=zzz', null, viewer)).json.cvs.length, 0);
+  assert.equal((await call('GET', '/cvs?template=adb_short', null, viewer)).json.cvs.length, 0);
+  const vs = (await call('GET', `/cvs/${id}/versions`, null, viewer)).json.versions;
+  assert.equal((await call('POST', `/cvs/${id}/versions/${vs[vs.length - 1].id}/restore`, null, ck)).status, 200);
+  assert.equal((await call('GET', `/cvs/${id}`, null, ck)).json.cv.data.nameOfPerson, 'A B', 'restored first version');
+  const stats = (await call('GET', '/stats', null, viewer)).json;
+  assert.equal(stats.total, 1); assert.equal(stats.incompleteCount, 1);
+  const zip = await call('POST', '/cvs/bulk-docx', { ids: [id] }, viewer);
+  assert.equal(zip.status, 200); assert.equal(zip.res.headers.get('content-type'), 'application/zip');
+  assert.equal((await call('POST', '/cvs/bulk-docx', { ids: [] }, viewer)).status, 400);
+  assert.equal((await call('GET', '/admin/backup', null, viewer)).status, 403);
+  const bk = await call('GET', '/admin/backup', null, ck); assert.equal(bk.status, 200);
   assert.equal((await call('DELETE', `/cvs/${id}`, null, ck)).status, 200);
   assert.equal((await call('GET', `/cvs/${id}`, null, ck)).status, 404);
 

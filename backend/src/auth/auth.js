@@ -34,12 +34,14 @@ export const clearSession = (res) => res.append('Set-Cookie', `${COOKIE}=; HttpO
 export function sessionMiddleware(req, _res, next) {
   const m = /(?:^|;\s*)nespak_session=([^;]+)/.exec(req.headers.cookie || '');
   const p = m && unsign(m[1]);
-  req.user = p ? db.prepare('SELECT id, username, role FROM users WHERE id = ? AND active = 1').get(p.id) ?? null : null;
+  req.user = p ? db.prepare('SELECT id, username, role, must_change FROM users WHERE id = ? AND active = 1').get(p.id) ?? null : null;
   next();
 }
+export const requireUser = (req, res, next) => (req.user ? next() : res.status(401).json({ error: 'Please sign in.' }));
 const RANK = { viewer: 1, editor: 2, admin: 3 };
 export const requireRole = (min) => (req, res, next) => {
   if (!req.user) return res.status(401).json({ error: 'Please sign in.' });
+  if (req.user.must_change) return res.status(403).json({ error: 'Please change your password first.', code: 'must_change' });
   if (RANK[req.user.role] < RANK[min]) return res.status(403).json({ error: `Requires ${min} role.` });
   next();
 };
@@ -53,7 +55,7 @@ export const clearFails = (key) => fails.delete(key);
 export function ensureAdmin() {
   if (db.prepare('SELECT COUNT(*) c FROM users').get().c) return;
   const pw = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString('base64url');
-  db.prepare('INSERT INTO users (username, pass_hash, role) VALUES (?,?,?)').run('admin', hashPassword(pw), 'admin');
+  db.prepare('INSERT INTO users (username, pass_hash, role, must_change) VALUES (?,?,?,1)').run('admin', hashPassword(pw), 'admin');
   audit('system', 'admin_created');
   console.log(`\n  First run — admin account created.\n  username: admin\n  password: ${pw}\n  (shown once; change it after signing in)\n`);
 }

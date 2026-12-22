@@ -17,4 +17,8 @@ CREATE TABLE IF NOT EXISTS cvs (id INTEGER PRIMARY KEY, name TEXT NOT NULL, temp
 CREATE TABLE IF NOT EXISTS cv_versions (id INTEGER PRIMARY KEY, cv_id INTEGER NOT NULL, data TEXT NOT NULL, saved_by TEXT NOT NULL, saved_at TEXT NOT NULL DEFAULT (datetime('now')));
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, at TEXT NOT NULL DEFAULT (datetime('now')), username TEXT, action TEXT NOT NULL, detail TEXT);
 `);
+// Lightweight migrations for databases created by earlier versions.
+const cols = (t) => db.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name);
+if (!cols('users').includes('must_change')) db.exec('ALTER TABLE users ADD COLUMN must_change INTEGER NOT NULL DEFAULT 0');
+db.exec('CREATE INDEX IF NOT EXISTS idx_versions_cv ON cv_versions (cv_id)');
 export const audit = (username, action, detail = '') => db.prepare('INSERT INTO audit (username, action, detail) VALUES (?,?,?)').run(username ?? null, action, String(detail));
