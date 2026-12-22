@@ -1,9 +1,22 @@
 import { extractIntoBuilder } from './builder.js';
 import { SCHEMAS } from '../data/formSchemas.js';
 import { extractBySchema } from './schemaExtract.js';
+import { extractWorldBank } from './extractWorldBank.js';
+import { mapFromMaster, mergeBlank, overlay } from './master.js';
 import { createBlankWorldBankData, createBlankADBData, createBlankCustomData } from '../data/schemas.js';
 
+// Entry point. A CV in the NESPAK / World Bank layout is read structurally once, then poured into whichever template
+// was chosen (via the shared master mapping); anything else falls back to the label/section based extractors.
 function extractIntoTemplate(templateId, rawText) {
+  const flat = (rawText ?? '').replace(/\u2028/g, ' ');
+  const base = extractGeneric(templateId, flat);
+  if (templateId === 'custom_builder') return base;
+  const wb = extractWorldBank(rawText);
+  if (!wb) return base;
+  return templateId === 'world_bank' ? mergeBlank(wb, base) : overlay(base, mapFromMaster(templateId, wb));
+}
+
+function extractGeneric(templateId, rawText) {
   if (SCHEMAS[templateId]) return extractBySchema(SCHEMAS[templateId], rawText);
   if (templateId === 'custom_builder') return extractIntoBuilder(rawText);
   if (!rawText || !rawText.trim()) {

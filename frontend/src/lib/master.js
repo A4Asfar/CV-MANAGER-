@@ -41,6 +41,9 @@ export function toMaster(templateId, d, master) {
   return { ...master, ...clean(o) };
 }
 
+// Values found in `mapped` replace those in `target` (used for freshly extracted, structured data).
+export const overlay = (target, mapped) => ({ ...target, ...(mapped ? clean(mapped) : {}) });
+
 // Fill only blank fields of `target` from `mapped` — user-entered values are never overwritten.
 export function mergeBlank(target, mapped) {
   if (!mapped) return target;

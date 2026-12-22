@@ -35,3 +35,17 @@ test('switching template keeps the details already entered', async ({ page }) =>
   await page.locator('#template-select').selectOption('adb_short');
   await expect(page.locator('#printable-cv-document')).toContainText('Carry Over Person');
 });
+
+test('upload an existing CV, pick a template: details are extracted into it', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('button', { name: /^New CV/ }).click();
+  const cv = [
+    'Proposed Position: Senior Engineer', 'Name of Person: Engr. Upload Tester',
+    'Date of Birth: 01 January 1980', 'Country of Citizenship/Residence: Pakistan',
+    '', 'Key Qualification:', 'A civil engineer with long experience in invented projects.',
+  ].join('\n');
+  await page.getByLabel('Upload an existing CV').setInputFiles({ name: 'someone.txt', mimeType: 'text/plain', buffer: Buffer.from(cv) });
+  await page.getByRole('button', { name: 'Use this template & fill it' }).first().click();
+  await expect(page.locator('#printable-cv-document')).toContainText('Engr. Upload Tester');
+  await expect(page.locator('#printable-cv-document')).toContainText('Senior Engineer');
+});

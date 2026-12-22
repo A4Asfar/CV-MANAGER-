@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, FileText, Upload, X } from 'lucide-react';
 import { GALLERY } from '../data/catalog.js';
 
 const Thumb = ({ kind }) => {
@@ -12,7 +12,7 @@ const Thumb = ({ kind }) => {
   return <div className={page}><div className="border-t-2 border-emerald-700 mb-0.5" /><div className="border-t border-emerald-700 mb-1.5" />{[...Array(5)].map((_, i) => <div key={i}>{L(`${70 + (i * 9) % 30}%`)}</div>)}<div className="border border-emerald-300 h-6 mt-1" /></div>;
 };
 
-export function TemplateRegistry({ forStaff, onClearStaff, onSelect }) {
+export function TemplateRegistry({ forStaff, onClearStaff, file, onFile, onSelect }) {
   const [galleryTab, setGalleryTab] = useState('all');
   return (
   <main className="flex-1 overflow-y-auto p-6 max-w-6xl mx-auto w-full space-y-6">
@@ -25,6 +25,29 @@ export function TemplateRegistry({ forStaff, onClearStaff, onSelect }) {
           <button onClick={onClearStaff} className="font-semibold underline cursor-pointer">Not for them</button>
         </p>
       )}
+    </div>
+
+    <div className="bg-white border border-emerald-200 rounded-2xl p-5 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-bold text-emerald-950">Already have the person's CV?</h3>
+          <p className="text-xs text-emerald-800/80 mt-0.5">Upload it (.pdf, .docx or .txt), then pick a template below. The details are read from the file and filled in for you; anything not found stays blank.</p>
+        </div>
+        {file ? (
+          <div className="flex items-center gap-2 text-xs bg-emerald-50 border border-emerald-300 rounded-lg px-3 py-2">
+            <FileText className="w-4 h-4 text-emerald-700" />
+            <span className="font-semibold text-emerald-900 max-w-56 truncate" title={file.name}>{file.name}</span>
+            <button onClick={() => onFile(null)} aria-label="Remove file" className="text-emerald-800 hover:text-red-700 cursor-pointer"><X className="w-4 h-4" /></button>
+          </div>
+        ) : (
+          <label onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files[0] ?? null); }}
+            className="inline-flex items-center gap-2 text-xs font-semibold bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-400 border-dashed rounded-lg px-4 py-2.5 cursor-pointer">
+            <Upload className="w-4 h-4 text-emerald-700" />Choose or drop a CV file
+            <input type="file" accept=".pdf,.docx,.txt" aria-label="Upload an existing CV" className="hidden" onChange={(e) => { onFile(e.target.files[0] ?? null); e.target.value = ''; }} />
+          </label>
+        )}
+      </div>
+      {file && <p className="text-xs text-emerald-900 mt-2">Now choose the template this CV should be written in.</p>}
     </div>
 
     <div className="flex gap-2">
@@ -45,7 +68,7 @@ export function TemplateRegistry({ forStaff, onClearStaff, onSelect }) {
             <p className="text-xs text-emerald-900/80 flex-1">{g.desc}</p>
             <button onClick={() => onSelect(g.templateId, g.layout)}
               className="w-full py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer bg-emerald-700 text-white hover:bg-emerald-800">
-              Use this template <ArrowRight className="w-3.5 h-3.5" />
+              {file ? 'Use this template & fill it' : 'Use this template'} <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         );

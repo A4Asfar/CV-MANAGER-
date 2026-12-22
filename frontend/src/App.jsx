@@ -146,15 +146,25 @@ export default function App({ user, onLogout }) {
 
   // New CV from a gallery template: always blank (never seeded from the master/sample), optionally for a staff member.
   const [forStaff, setForStaff] = useState(null); // staff member chosen in the directory before picking a template
-  const startNewCv = (templateId, newLayout = 'classic', p = forStaff) => {
+  const [pendingFile, setPendingFile] = useState(null); // an existing CV chosen on the "New CV" screen, read once a template is picked
+  const staffPrefill = (templateId, p) => {
+    if (!p) return {};
+    if (templateId === 'world_bank') return { nameOfPerson: p.name, positionInFirm: p.designation, pecRegistration: p.pec };
+    if (templateId === 'adb_short') return { expertName: p.name };
+    if (templateId === 'nespak_standard') return { candidateName: p.name };
+    return {};
+  };
+  const startNewCv = (templateId, newLayout = 'classic', p = forStaff, file = pendingFile) => {
     setSelectedTemplate(templateId); setLayout(newLayout); setActiveTab('sec1');
-    if (templateId === 'world_bank') setWbData({ ...createBlankWorldBankData(), ...(p && { nameOfPerson: p.name, positionInFirm: p.designation, pecRegistration: p.pec }) });
-    else if (templateId === 'adb_short') setAdbData({ ...blankFromSchema(SCHEMAS.adb_short), ...(p && { expertName: p.name }) });
+    const prefill = staffPrefill(templateId, p);
+    if (templateId === 'world_bank') setWbData({ ...createBlankWorldBankData(), ...prefill });
+    else if (templateId === 'adb_short') setAdbData({ ...blankFromSchema(SCHEMAS.adb_short), ...prefill });
     else if (templateId === 'custom_builder') setBuilderData(createBlankBuilderData());
-    else setCustomData({ ...blankFromSchema(SCHEMAS.nespak_standard), ...(p && { candidateName: p.name }) });
+    else setCustomData({ ...blankFromSchema(SCHEMAS.nespak_standard), ...prefill });
     setCvId(null); setCvRev(null); setMeta({ status: 'draft', tags: [], staffId: p?.id ?? null });
-    setForStaff(null); setActiveView('studio');
-    showToast(p ? `New ${TEMPLATE_CATALOG[templateId].badge} CV for ${p.name}.` : `New ${TEMPLATE_CATALOG[templateId].badge} CV. Fill in the form; the preview updates as you type.`);
+    setForStaff(null); setPendingFile(null); setActiveView('studio');
+    if (file && templateId !== 'custom_builder') extractFileInto(file, templateId, prefill);
+    else showToast(p ? `New ${TEMPLATE_CATALOG[templateId].badge} CV for ${p.name}.` : `New ${TEMPLATE_CATALOG[templateId].badge} CV. Fill in the form; the preview updates as you type.`);
   };
 
   // Compute active template's filled vs blank field stats
@@ -249,19 +259,23 @@ export default function App({ user, onLogout }) {
     showToast('Template JSON exported.');
   };
 
-  const handleUploadCv = async (file) => {
-    if (!file) return;
+  // Read an uploaded CV (pdf/docx/txt) on the server and pour what it contains into `templateId`; anything not found stays blank.
+  const extractFileInto = async (file, templateId, prefill = null) => {
     try {
-      const r = await uploadCv(file, selectedTemplate);
-      setters[selectedTemplate](r.data);
-      setMaster((m) => toMaster(selectedTemplate, r.data, m));
+      showToast(`Reading ${file.name}…`);
+      const r = await uploadCv(file, templateId);
+      const data = prefill ? mergeBlank(r.data, prefill) : r.data;
+      setters[templateId](data);
+      setMaster((m) => toMaster(templateId, data, m));
       setRawInputText(r.rawText);
       setIsExtractorOpen(false);
-      showToast(`Extracted from ${file.name}. ${r.missingFields.length} fields left blank: ${r.missingFields.slice(0, 4).join(', ')}${r.missingFields.length > 4 ? '…' : ''}`);
+      const miss = r.missingFields;
+      showToast(miss.length ? `Filled from ${file.name}. ${miss.length} fields not found, left blank: ${miss.slice(0, 4).join(', ')}${miss.length > 4 ? '…' : ''}` : `Filled from ${file.name}. Every field was found.`);
     } catch (e) {
       showToast(`Upload failed: ${e.message}`);
     }
   };
+  const handleUploadCv = (file) => file && extractFileInto(file, selectedTemplate);
 
   const cvLabel = () => { const d = activeTemplateData; return d.nameOfPerson || d.expertName || d.candidateName || 'Untitled CV'; };
   const handleSaveLibrary = async ({ force = false, asCopy = false } = {}) => {
@@ -534,7 +548,7 @@ export default function App({ user, onLogout }) {
 
         {activeView === 'dashboard' && <Dashboard refreshKey={libKey} onOpen={handleOpenSaved} />}
         {activeView === 'templates' && (
-          <TemplateRegistry forStaff={forStaff} onClearStaff={() => setForStaff(null)} onSelect={startNewCv} />
+          <TemplateRegistry forStaff={forStaff} onClearStaff={() => setForStaff(null)} file={pendingFile} onFile={setPendingFile} onSelect={(t, l) => startNewCv(t, l)} />
         )}
 
         {activeView === 'bank' && (
