@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220" role="img" aria-label="CV Manager">
+  <style>
+    .ring{transform-box:view-box;transform-origin:120px 110px;animation:spin 36s linear infinite}
+    .ring2{transform-box:view-box;transform-origin:120px 110px;animation:spin 54s linear infinite reverse}
+    .orbit{transform-box:view-box;transform-origin:120px 110px;animation:spin 8s linear infinite}
+    .back1{transform-box:view-box;transform-origin:120px 110px;animation:fan1 6s ease-in-out infinite}
+    .back2{transform-box:view-box;transform-origin:120px 110px;animation:fan2 6s ease-in-out infinite}
+    .front{animation:floaty 5s ease-in-out infinite}
+    .lines line{stroke-dasharray:50;animation:write 6s ease-in-out infinite}
+    .lines line:nth-child(2){animation-delay:.3s}.lines line:nth-child(3){animation-delay:.6s}.lines line:nth-child(4){animation-delay:.9s}.lines line:nth-child(5){animation-delay:1.2s}
+    .avatar{transform-box:fill-box;transform-origin:center;animation:pulse 4s ease-in-out infinite}
+    .pen{animation:pen 6s ease-in-out infinite}
+    .badge{transform-box:fill-box;transform-origin:center;animation:badge 6s cubic-bezier(.34,1.56,.64,1) infinite}
+    .halo{transform-box:fill-box;transform-origin:center;animation:halo 6s ease-out infinite}
+    .sp{transform-box:fill-box;transform-origin:center;opacity:0;animation:twinkle 6s ease-out infinite}
+    .sp.s2{animation-delay:.15s}.sp.s3{animation-delay:.3s}
+    .glow{transform-box:fill-box;transform-origin:center;animation:glow 3.4s ease-in-out infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes fan1{0%,100%{transform:rotate(-9deg) translate(-6px,2px)}50%{transform:rotate(-15deg) translate(-12px,3px)}}
+    @keyframes fan2{0%,100%{transform:rotate(8deg) translate(6px,2px)}50%{transform:rotate(14deg) translate(12px,3px)}}
+    @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+    @keyframes write{0%{stroke-dashoffset:50}40%,100%{stroke-dashoffset:0}}
+    @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+    @keyframes pen{0%{transform:translate(0,0);opacity:0}6%{opacity:1}12%{transform:translate(34px,0)}20%{transform:translate(0,9px)}28%{transform:translate(34px,9px)}36%{transform:translate(0,18px)}44%{transform:translate(28px,18px)}52%,100%{transform:translate(28px,18px);opacity:0}}
+    @keyframes badge{0%,66%{opacity:0;transform:scale(.2)}74%{opacity:1;transform:scale(1)}96%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+    @keyframes halo{0%,70%{opacity:0;transform:scale(.8)}74%{opacity:.7}100%{opacity:0;transform:scale(1.9)}}
+    @keyframes twinkle{0%,72%{opacity:0;transform:scale(0) rotate(0)}78%{opacity:1;transform:scale(1.2) rotate(45deg)}90%,100%{opacity:0;transform:scale(.4) rotate(90deg)}}
+    @keyframes glow{0%,100%{opacity:.45;transform:scale(.94)}50%{opacity:.9;transform:scale(1.12)}}
+    @media (prefers-reduced-motion: reduce){*{animation:none!important}.badge{opacity:1}}
+  </style>
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#047857"/></linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+    <radialGradient id="gl"><stop offset="0" stop-color="#6ee7b7" stop-opacity=".8"/><stop offset="1" stop-color="#6ee7b7" stop-opacity="0"/></radialGradient>
+    <clipPath id="pg"><rect x="82" y="40" width="76" height="106" rx="6"/></clipPath>
+  </defs>
+  <circle class="glow" cx="120" cy="110" r="92" fill="url(#gl)"/>
+  <circle class="ring" cx="120" cy="110" r="100" fill="none" stroke="#a7f3d0" stroke-width="1.5" stroke-dasharray="3 9" opacity=".8"/>
+  <circle class="ring2" cx="120" cy="110" r="88" fill="none" stroke="#fde68a" stroke-width="1" stroke-dasharray="14 10" opacity=".6"/>
+  <g class="orbit"><circle cx="120" cy="10" r="5" fill="#fde68a"/><circle cx="120" cy="10" r="9" fill="#fde68a" opacity=".25"/></g>
+  <!-- other templates fanned behind -->
+  <g class="back1"><rect x="82" y="40" width="76" height="106" rx="6" fill="#d1fae5" stroke="#6ee7b7"/><rect x="92" y="54" width="30" height="5" rx="2" fill="#6ee7b7"/><rect x="92" y="66" width="56" height="4" rx="2" fill="#a7f3d0"/></g>
+  <g class="back2"><rect x="82" y="40" width="76" height="106" rx="6" fill="#ecfdf5" stroke="#6ee7b7"/><rect x="92" y="54" width="30" height="5" rx="2" fill="#6ee7b7"/><rect x="92" y="66" width="56" height="4" rx="2" fill="#a7f3d0"/></g>
+  <!-- the CV being filled in -->
+  <g class="front">
+    <rect x="82" y="40" width="76" height="106" rx="6" fill="#ffffff" stroke="#047857" stroke-width="2"/>
+    <rect x="82" y="40" width="76" height="22" rx="6" fill="url(#g1)"/><rect x="82" y="52" width="76" height="10" fill="url(#g1)"/>
+    <g class="avatar"><circle cx="100" cy="76" r="11" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/><circle cx="100" cy="73" r="4" fill="#047857"/><path d="M92 85c1-6 15-6 16 0" fill="#047857"/></g>
+    <rect x="94" y="46" width="34" height="5" rx="2.5" fill="#ffffff" opacity=".95"/><rect x="94" y="54" width="22" height="3" rx="1.5" fill="#ffffff" opacity=".7"/>
+    <g class="lines" stroke="#047857" stroke-width="3.2" stroke-linecap="round"><line x1="118" y1="72" x2="148" y2="72"/><line x1="118" y1="82" x2="140" y2="82"/><line x1="92" y1="102" x2="148" y2="102" stroke="#6ee7b7"/><line x1="92" y1="112" x2="148" y2="112" stroke="#6ee7b7"/><line x1="92" y1="122" x2="132" y2="122" stroke="#6ee7b7"/></g>
+    <g class="pen" transform="translate(96 98)"><path d="M0 0l3 9 6-6z" fill="#f59e0b"/><path d="M3 9l-3-9 -1 4z" fill="#b45309"/><rect x="5" y="-12" width="5" height="14" rx="1.5" transform="rotate(45 5 -12)" fill="url(#g2)" stroke="#b45309" stroke-width=".8"/></g>
+  </g>
+  <!-- ready-to-print badge -->
+  <circle class="halo" cx="168" cy="142" r="20" fill="none" stroke="#34d399" stroke-width="3"/>
+  <g class="badge"><circle cx="168" cy="142" r="19" fill="url(#g1)" stroke="#ffffff" stroke-width="3"/><path d="M158 142l7 7 13-14" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g fill="#fde68a"><path class="sp" d="M196 112l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path class="sp s2" d="M60 70l1.5 4.5 4.5 1.5-4.5 1.5-1.5 4.5-1.5-4.5-4.5-1.5 4.5-1.5z"/><path class="sp s3" d="M188 56l1.5 4.5 4.5 1.5-4.5 1.5-1.5 4.5-1.5-4.5-4.5-1.5 4.5-1.5z"/></g>
+</svg>

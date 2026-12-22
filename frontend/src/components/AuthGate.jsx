@@ -26,12 +26,22 @@ function LoginScreen({ f, setF, err, busy, onSubmit }) {
   const field = 'w-full h-10 px-3.5 text-sm rounded-[10px] border-[1.5px] border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10 transition';
   return (
     <div className="min-h-screen lg:h-screen flex flex-col bg-white">
-      <header className="relative bg-gradient-to-r from-emerald-800 via-emerald-600 to-teal-600 shadow-md shadow-emerald-900/20 shrink-0">
-        <div className="relative max-w-[1360px] mx-auto px-5 py-3 flex items-center gap-4">
-          <img src="/login/nespak-logo.png" alt="NESPAK" className="h-10 w-auto bg-white rounded-lg p-1" />
-          <div>
-            <div className="text-white font-extrabold uppercase tracking-wide text-base sm:text-lg leading-tight">CV Manager</div>
-            <div className="text-emerald-100 text-xs font-semibold uppercase tracking-wider">Template · Fill · Print</div>
+      <header className="relative shrink-0 overflow-hidden bg-gradient-to-r from-[#022c1e] via-emerald-700 to-teal-600 border-b-[3px] border-amber-300/70 shadow-lg shadow-emerald-900/30">
+        <div aria-hidden="true" className="absolute inset-0 opacity-[0.12] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:20px_20px]" />
+        <div aria-hidden="true" className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-emerald-300/10" />
+        <div aria-hidden="true" className="absolute right-40 -bottom-32 w-64 h-64 rounded-full bg-amber-200/10" />
+        <div className="relative max-w-[1360px] mx-auto px-5 py-2.5 flex items-center gap-5">
+          <img src="/login/cv-manager-logo.svg" alt="" className="h-20 w-[88px] shrink-0 drop-shadow-[0_4px_12px_rgba(0,0,0,.35)]" />
+          <div className="min-w-0">
+            <h1 className="text-white font-extrabold uppercase tracking-wide text-xl sm:text-2xl leading-tight drop-shadow">CV <span className="text-amber-200">Manager</span></h1>
+            <div className="text-emerald-100 text-xs sm:text-[13px] font-semibold uppercase tracking-[0.18em] mt-1">Professional CVs &middot; Template &middot; Fill &middot; Print</div>
+          </div>
+          <div className="ml-auto hidden md:flex items-center gap-3">
+            <div className="text-right leading-tight">
+              <div className="text-white text-xs font-bold uppercase tracking-wider">NESPAK</div>
+              <div className="text-emerald-100 text-[11px] font-semibold">Islamabad Office</div>
+            </div>
+            <img src="/login/nespak-logo.png" alt="NESPAK" className="h-11 w-auto bg-white rounded-lg p-1.5 shadow-md" />
           </div>
         </div>
       </header>
@@ -43,7 +53,7 @@ function LoginScreen({ f, setF, err, busy, onSubmit }) {
           <form onSubmit={onSubmit} className="relative w-full max-w-[400px] bg-white border border-emerald-200 rounded-2xl shadow-2xl shadow-black/40 px-8 py-6 space-y-4">
             <div className="text-center">
               <img src="/login/nespak-logo.png" alt="NESPAK" className="h-14 w-auto mx-auto mb-2" />
-              <h1 className="text-xl font-bold text-emerald-950">Welcome to CV Manager</h1>
+              <h2 className="text-xl font-bold text-emerald-950">Welcome to CV Manager</h2>
               <p className="text-sm text-slate-500">Please sign-in to your account!</p>
             </div>
             {err && <div role="alert" className="text-sm text-rose-800 bg-rose-50 border border-rose-200 rounded-[10px] px-4 py-3">{err}</div>}
