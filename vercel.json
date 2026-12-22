@@ -1,0 +1,7 @@
+{
+  "installCommand": "npm --prefix backend ci && npm --prefix frontend ci",
+  "buildCommand": "npm --prefix frontend run build",
+  "outputDirectory": "frontend/dist",
+  "functions": { "api/index.js": { "includeFiles": "{frontend/dist/**,backend/templates/**}", "maxDuration": 30 } },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
+}

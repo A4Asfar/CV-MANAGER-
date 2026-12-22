@@ -4,9 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { db, audit, DATA_DIR } from '../db/db.js';
 
+// SESSION_SECRET lets several server instances (e.g. serverless) share one signing key; otherwise a key file is kept in the data dir.
 const keyFile = path.join(DATA_DIR, 'session.key');
-if (!fs.existsSync(keyFile)) fs.writeFileSync(keyFile, crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
-const SECRET = fs.readFileSync(keyFile, 'utf8');
+if (!process.env.SESSION_SECRET && !fs.existsSync(keyFile)) fs.writeFileSync(keyFile, crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
+const SECRET = process.env.SESSION_SECRET || fs.readFileSync(keyFile, 'utf8');
 const TTL_MS = 8 * 3600 * 1000;
 const COOKIE = 'nespak_session';
 

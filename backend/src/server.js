@@ -35,8 +35,7 @@ app.use(sessionMiddleware);
 ensureAdmin();
 purgeTrash();
 setInterval(purgeTrash, 6 * 3600 * 1000).unref(); // empty the 30-day trash
-autoBackup();
-setInterval(autoBackup, 6 * 3600 * 1000).unref(); // daily snapshot in data/backups (keeps 7)
+if (!process.env.VERCEL) { autoBackup(); setInterval(autoBackup, 6 * 3600 * 1000).unref(); } // daily snapshot in data/backups (keeps 7)
 app.use('/api', authRouter);
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', templates: TEMPLATE_IDS, uploadTypes: SUPPORTED }));
 app.get('/api/templates', (_req, res) => res.json({ templates: TEMPLATE_IDS }));
@@ -79,6 +78,9 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: 'Internal server error.' });
 });
 
-const port = process.env.PORT || 3001;
-const server = app.listen(port, () => console.log(`NESPAK CV Manager on http://localhost:${port}`));
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => server.close(() => process.exit(0)));
+export default app; // Vercel runs the app as a function (see api/index.js)
+if (!process.env.VERCEL) {
+  const port = process.env.PORT || 3001;
+  const server = app.listen(port, () => console.log(`NESPAK CV Manager on http://localhost:${port}`));
+  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => server.close(() => process.exit(0)));
+}
