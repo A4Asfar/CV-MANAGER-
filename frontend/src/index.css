@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Dark mode: remap the palette tokens (emerald / slate / gray / white) so every existing utility flips.
+   The CV paper (#printable-cv-document, .paper) is restored to the light palette so previews match print. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root { color-scheme: light; }
 body { background: #f8fafc; -webkit-font-smoothing: antialiased; }
 :focus-visible { outline: 2px solid rgb(5 150 105 / .5); outline-offset: 1px; }
@@ -29,4 +33,60 @@ body { background: #f8fafc; -webkit-font-smoothing: antialiased; }
 }
 .cv-serif {
   font-family: "Times New Roman", Times, Georgia, serif;
+}
+
+:root {
+  --lt-emerald-50:#ecfdf5;--lt-emerald-100:#d1fae5;--lt-emerald-200:#a7f3d0;--lt-emerald-300:#6ee7b7;--lt-emerald-400:#34d399;--lt-emerald-500:#10b981;--lt-emerald-600:#059669;--lt-emerald-700:#047857;--lt-emerald-800:#065f46;--lt-emerald-900:#064e3b;--lt-emerald-950:#022c22;
+  --lt-slate-50:#f8fafc;--lt-slate-100:#f1f5f9;--lt-slate-200:#e2e8f0;--lt-slate-300:#cbd5e1;--lt-slate-400:#94a3b8;--lt-slate-500:#64748b;--lt-slate-600:#475569;--lt-slate-700:#334155;--lt-slate-800:#1e293b;--lt-slate-900:#0f172a;--lt-slate-950:#020617;
+  --lt-gray-50:#f9fafb;--lt-gray-100:#f3f4f6;--lt-gray-200:#e5e7eb;--lt-gray-300:#d1d5db;--lt-gray-400:#9ca3af;--lt-gray-500:#6b7280;--lt-gray-600:#4b5563;--lt-gray-700:#374151;--lt-gray-800:#1f2937;--lt-gray-900:#111827;--lt-gray-950:#030712;
+}
+.dark {
+  color-scheme: dark;
+  --color-emerald-50: var(--lt-emerald-950);
+  --color-emerald-100: var(--lt-emerald-900);
+  --color-emerald-200: var(--lt-emerald-800);
+  --color-emerald-300: var(--lt-emerald-700);
+  --color-emerald-400: var(--lt-emerald-600);
+  --color-emerald-500: var(--lt-emerald-500);
+  --color-emerald-600: var(--lt-emerald-400);
+  --color-emerald-700: var(--lt-emerald-300);
+  --color-emerald-800: var(--lt-emerald-200);
+  --color-emerald-900: var(--lt-emerald-100);
+  --color-emerald-950: var(--lt-emerald-50);
+  --color-slate-50: var(--lt-slate-950);
+  --color-slate-100: var(--lt-slate-900);
+  --color-slate-200: var(--lt-slate-800);
+  --color-slate-300: var(--lt-slate-700);
+  --color-slate-400: var(--lt-slate-600);
+  --color-slate-500: var(--lt-slate-500);
+  --color-slate-600: var(--lt-slate-400);
+  --color-slate-700: var(--lt-slate-300);
+  --color-slate-800: var(--lt-slate-200);
+  --color-slate-900: var(--lt-slate-100);
+  --color-slate-950: var(--lt-slate-50);
+  --color-gray-50: var(--lt-gray-950);
+  --color-gray-100: var(--lt-gray-900);
+  --color-gray-200: var(--lt-gray-800);
+  --color-gray-300: var(--lt-gray-700);
+  --color-gray-400: var(--lt-gray-600);
+  --color-gray-500: var(--lt-gray-500);
+  --color-gray-600: var(--lt-gray-400);
+  --color-gray-700: var(--lt-gray-300);
+  --color-gray-800: var(--lt-gray-200);
+  --color-gray-900: var(--lt-gray-100);
+  --color-gray-950: var(--lt-gray-50);
+  --color-white: #0f172a;
+  --color-black: #f8fafc;
+}
+/* emerald-600/700 stay strong in dark mode so primary buttons keep their contrast with white text */
+.dark { --color-emerald-700: #059669; --color-emerald-800: #047857; --color-emerald-600: #10b981; }
+.dark body { background: #020617; }
+.dark input, .dark select, .dark textarea { background-color: #0f172a; color: #e2e8f0; }
+.dark #printable-cv-document, .dark .paper {
+  color-scheme: light;
+  --color-white: #fff; --color-black: #000;
+  --color-emerald-50:#ecfdf5;--color-emerald-100:#d1fae5;--color-emerald-200:#a7f3d0;--color-emerald-300:#6ee7b7;--color-emerald-400:#34d399;--color-emerald-500:#10b981;--color-emerald-600:#059669;--color-emerald-700:#047857;--color-emerald-800:#065f46;--color-emerald-900:#064e3b;--color-emerald-950:#022c22;
+  --color-slate-50:#f8fafc;--color-slate-100:#f1f5f9;--color-slate-200:#e2e8f0;--color-slate-300:#cbd5e1;--color-slate-400:#94a3b8;--color-slate-500:#64748b;--color-slate-600:#475569;--color-slate-700:#334155;--color-slate-800:#1e293b;--color-slate-900:#0f172a;--color-slate-950:#020617;
+  --color-gray-50:#f9fafb;--color-gray-100:#f3f4f6;--color-gray-200:#e5e7eb;--color-gray-300:#d1d5db;--color-gray-400:#9ca3af;--color-gray-500:#6b7280;--color-gray-600:#4b5563;--color-gray-700:#374151;--color-gray-800:#1f2937;--color-gray-900:#111827;--color-gray-950:#030712;
+  color: #000;
 }

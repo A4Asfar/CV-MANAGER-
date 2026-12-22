@@ -38,3 +38,14 @@ export async function api(path, { method = 'GET', body } = {}) {
   if (!res.ok) { const e = new Error(j.error || res.statusText); e.status = res.status; throw e; }
   return j;
 }
+
+// Authenticated download (zip, db backup…) saved through the browser.
+export async function downloadFile(path, { method = 'GET', body } = {}, fallbackName = 'download') {
+  const res = await fetch(`/api${path}`, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+  if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.error || res.statusText); }
+  const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '')?.[1] || fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+  URL.revokeObjectURL(url);
+  return name;
+}

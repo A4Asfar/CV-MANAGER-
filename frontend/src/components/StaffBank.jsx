@@ -3,10 +3,10 @@ import { Plus, ArrowRight } from 'lucide-react';
 import { TEMPLATE_CATALOG, STAFF_CV_BANK } from '../data/catalog.js';
 import { SavedCvs } from './SavedCvs.jsx';
 
-export function StaffBank({ canEdit, libKey, onOpenSaved, onNewBlank, onResetBlank, onLoadStaff }) {
+export function StaffBank({ canEdit, libKey, onOpenSaved, onNewBlank, onResetBlank, onLoadStaff, onChanged }) {
   return (
   <main className="flex-1 overflow-y-auto p-6 max-w-6xl mx-auto w-full space-y-6">
-    <SavedCvs canEdit={canEdit} refreshKey={libKey} onOpen={onOpenSaved} />
+    <SavedCvs canEdit={canEdit} refreshKey={libKey} onOpen={onOpenSaved} onChanged={onChanged} />
     <div className="bg-white border border-emerald-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
       <div>
         <h2 className="text-lg font-bold text-emerald-950">

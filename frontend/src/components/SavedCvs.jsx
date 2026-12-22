@@ -1,26 +1,111 @@
-import React, { useEffect, useState } from 'react';
-import { api } from '../lib/api.js';
+import React, { useEffect, useMemo, useState } from 'react';
+import { History, Download, Search, X } from 'lucide-react';
+import { api, downloadFile } from '../lib/api.js';
 
-// Server-side CV library (SQLite). Open loads into the editor; versions are kept on every save.
-export function SavedCvs({ canEdit, refreshKey, onOpen }) {
-  const [rows, setRows] = useState([]);
+const NAMES = { world_bank: 'World Bank', adb_short: 'ADB / Donor', nespak_standard: 'NESPAK Standard', custom_builder: 'Custom' };
+const field = 'text-xs border border-slate-300 rounded-md px-2.5 py-1.5 bg-white text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20';
+const small = 'text-xs font-semibold rounded-md px-2.5 py-1 border cursor-pointer disabled:opacity-50';
+
+const changedKeys = (a = {}, b = {}) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+
+function VersionHistory({ cv, canEdit, onClose, onRestored }) {
+  const [versions, setVersions] = useState(null);
+  const [current, setCurrent] = useState(null);
+  const [diffs, setDiffs] = useState({});
   const [err, setErr] = useState('');
-  const load = () => api('/cvs').then((r) => setRows(r.cvs)).catch((e) => setErr(e.message));
-  useEffect(() => { load(); }, [refreshKey]);
+  useEffect(() => {
+    Promise.all([api(`/cvs/${cv.id}/versions`), api(`/cvs/${cv.id}`)]).then(([v, c]) => { setVersions(v.versions); setCurrent(c.cv.data); }).catch((e) => setErr(e.message));
+  }, [cv.id]);
+  const compare = async (v) => { const x = await api(`/cvs/${cv.id}/versions/${v.id}`); setDiffs((d) => ({ ...d, [v.id]: changedKeys(x.data, current) })); };
+  const restore = async (v) => {
+    if (!confirm('Restore this version? The current content is kept in history as well.')) return;
+    try { await api(`/cvs/${cv.id}/versions/${v.id}/restore`, { method: 'POST' }); onRestored(); onClose(); } catch (e) { setErr(e.message); }
+  };
   return (
-    <div className="bg-white border border-emerald-200 rounded-2xl p-5 space-y-3">
-      <h2 className="text-base font-bold text-emerald-950">Saved CV Library (database)</h2>
-      {err && <div className="text-xs text-red-700">{err}</div>}
-      {rows.length === 0 && <div className="text-xs italic text-emerald-800/80">Nothing saved yet — use "Save to Library" in the editor.</div>}
-      {rows.map((r) => (
-        <div key={r.id} className="flex items-center justify-between gap-3 border border-emerald-100 rounded-xl px-3 py-2 text-xs">
-          <div><div className="font-bold text-emerald-950">{r.name}</div><div className="text-emerald-800/80">{r.template_id} · {r.updated_by} · {r.updated_at}</div></div>
-          <div className="flex gap-1.5">
-            <button className="font-semibold bg-emerald-700 text-white rounded-lg px-3 py-1 cursor-pointer" onClick={() => api(`/cvs/${r.id}`).then((x) => onOpen(x.cv))}>Open</button>
-            {canEdit && <button className="font-semibold border border-red-300 text-red-700 rounded-lg px-3 py-1 cursor-pointer"
-              onClick={() => confirm(`Delete "${r.name}"?`) && api(`/cvs/${r.id}`, { method: 'DELETE' }).then(load)}>Delete</button>}
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
+      <div role="dialog" aria-label="Version history" className="bg-white rounded-xl w-full max-w-lg max-h-[80vh] overflow-y-auto p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-center"><h3 className="font-semibold text-slate-900">Version history — {cv.name}</h3><button aria-label="Close" onClick={onClose}><X className="w-4 h-4" /></button></div>
+        {err && <div className="text-xs text-red-700">{err}</div>}
+        {!versions && !err && <div className="text-xs text-slate-500">Loading…</div>}
+        {versions?.map((v, i) => (
+          <div key={v.id} className="border border-slate-200 rounded-lg px-3 py-2 text-xs space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <div><span className="font-semibold">{i === 0 ? 'Latest' : `Version ${versions.length - i}`}</span> · {v.saved_by} · {v.saved_at}</div>
+              <div className="flex gap-1.5">
+                {i > 0 && <button className={`${small} border-slate-300`} onClick={() => compare(v)}>Compare with current</button>}
+                {i > 0 && canEdit && <button className={`${small} bg-emerald-700 border-emerald-700 text-white`} onClick={() => restore(v)}>Restore</button>}
+              </div>
+            </div>
+            {diffs[v.id] && <div className="text-slate-600">{diffs[v.id].length ? `Differs in: ${diffs[v.id].join(', ')}` : 'Identical to current.'}</div>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Server-side CV library (SQLite): search, filter, bulk export, version history.
+export function SavedCvs({ canEdit, refreshKey, onOpen, onChanged }) {
+  const [rows, setRows] = useState(null);
+  const [err, setErr] = useState('');
+  const [q, setQ] = useState('');
+  const [template, setTemplate] = useState('');
+  const [sort, setSort] = useState('updated');
+  const [picked, setPicked] = useState(new Set());
+  const [history, setHistory] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const qs = new URLSearchParams({ q, template, sort });
+      api(`/cvs?${qs}`).then((r) => { setRows(r.cvs); setErr(''); }).catch((e) => setErr(e.message));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [q, template, sort, refreshKey, reload]);
+
+  const allOn = useMemo(() => rows?.length && rows.every((r) => picked.has(r.id)), [rows, picked]);
+  const toggle = (id) => setPicked((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const exportZip = async () => {
+    setBusy(true);
+    try { await downloadFile('/cvs/bulk-docx', { method: 'POST', body: { ids: [...picked] } }, 'NESPAK_CVs.zip'); } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold text-slate-900">Saved CV library</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative"><Search className="w-3.5 h-3.5 absolute left-2 top-2 text-slate-400" />
+            <input className={`${field} pl-7 w-48`} placeholder="Search name or content" aria-label="Search CVs" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <select className={field} aria-label="Filter by template" value={template} onChange={(e) => setTemplate(e.target.value)}>
+            <option value="">All templates</option>{Object.entries(NAMES).map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
+          <select className={field} aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}>
+            <option value="updated">Recently updated</option><option value="name">Name A–Z</option><option value="template">Template</option></select>
+        </div>
+      </div>
+      {err && <div role="alert" className="text-xs text-red-700">{err}</div>}
+      {rows && rows.length > 0 && (
+        <div className="flex items-center gap-3 text-xs text-slate-600">
+          <label className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked={!!allOn} onChange={() => setPicked(allOn ? new Set() : new Set(rows.map((r) => r.id)))} />Select all ({rows.length})</label>
+          {picked.size > 0 && <button disabled={busy} onClick={exportZip} className={`${small} bg-emerald-700 border-emerald-700 text-white inline-flex items-center gap-1`}><Download className="w-3.5 h-3.5" />{busy ? 'Preparing…' : `Export ${picked.size} as .docx (zip)`}</button>}
+        </div>
+      )}
+      {rows?.length === 0 && <div className="text-xs italic text-slate-500">{q || template ? 'No CVs match your search.' : 'Nothing saved yet — use "Save to library" in the editor.'}</div>}
+      {rows?.map((r) => (
+        <div key={r.id} className="flex items-center justify-between gap-3 border border-slate-200 rounded-lg px-3 py-2 text-xs">
+          <label className="flex items-center gap-3 min-w-0 cursor-pointer">
+            <input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Select ${r.name}`} />
+            <span className="min-w-0"><span className="block font-semibold text-slate-900 truncate">{r.name}</span><span className="text-slate-500">{NAMES[r.template_id] || r.template_id} · {r.updated_by} · {r.updated_at}</span></span>
+          </label>
+          <div className="flex gap-1.5 shrink-0">
+            <button className={`${small} border-slate-300 inline-flex items-center gap-1`} onClick={() => setHistory(r)}><History className="w-3.5 h-3.5" />History</button>
+            <button className={`${small} bg-emerald-700 border-emerald-700 text-white`} onClick={() => api(`/cvs/${r.id}`).then((x) => onOpen(x.cv))}>Open</button>
+            {canEdit && <button className={`${small} border-red-300 text-red-700`}
+              onClick={() => confirm(`Delete "${r.name}"?`) && api(`/cvs/${r.id}`, { method: 'DELETE' }).then(() => { setReload((n) => n + 1); onChanged?.(); })}>Delete</button>}
           </div>
         </div>))}
+      {history && <VersionHistory cv={history} canEdit={canEdit} onClose={() => setHistory(null)} onRestored={() => { setReload((n) => n + 1); onChanged?.(); }} />}
     </div>
   );
 }

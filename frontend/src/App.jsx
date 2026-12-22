@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
 FileText,
   Printer,
@@ -12,6 +12,7 @@ FileText,
   Sparkles,
   RotateCcw,
   Layers,
+  BarChart3,
   User,
   GraduationCap,
   Briefcase,
@@ -37,6 +38,10 @@ FileText,
 } from 'lucide-react';
 import { createBlankWorldBankData } from './data/schemas.js';
 import { SAMPLE_WORLD_BANK_FULL_DATA, RAW_SAMPLE_PARTIAL_CV } from './data/samples.js';
+import { Dashboard } from './components/Dashboard.jsx';
+import { CompletenessPanel } from './components/CompletenessPanel.jsx';
+import { useUndo, useDraft, useTheme } from './lib/useEditor.js';
+import { missingFields } from './lib/completeness.js';
 import { TemplateRegistry } from './components/TemplateRegistry.jsx';
 import { StaffBank } from './components/StaffBank.jsx';
 import { AppHeader } from './components/AppHeader.jsx';
@@ -110,6 +115,33 @@ export default function App({ user, onLogout }) {
 
   const datas = { world_bank: wbData, adb_short: adbData, nespak_standard: customData, custom_builder: builderData };
   const setters = { world_bank: setWbData, adb_short: setAdbData, nespak_standard: setCustomData, custom_builder: setBuilderData };
+  // ---- undo/redo, local draft, unsaved-changes guard, completeness check, theme ----
+  const [dark, toggleDark] = useTheme();
+  const { undo, redo, canUndo, canRedo } = useUndo(activeTemplateData, setters[selectedTemplate], selectedTemplate);
+  const [savedSnap, setSavedSnap] = useState({ world_bank: JSON.stringify(wbData), adb_short: JSON.stringify(adbData), nespak_standard: JSON.stringify(customData), custom_builder: JSON.stringify(builderData) });
+  const dirty = useMemo(() => JSON.stringify(activeTemplateData) !== savedSnap[selectedTemplate], [activeTemplateData, selectedTemplate, savedSnap]);
+  const markSaved = (tpl, data) => setSavedSnap((m) => ({ ...m, [tpl]: JSON.stringify(data) }));
+  const draftSnapshot = useMemo(() => (dirty ? { template: selectedTemplate, layout, cvId, datas: datas } : null), [dirty, selectedTemplate, layout, cvId, wbData, adbData, customData, builderData]); // eslint-disable-line react-hooks/exhaustive-deps
+  const draftApi = useDraft(`nespak_draft_${user.id}`, draftSnapshot);
+  const restoreDraft = () => {
+    const d = draftApi.accept(); if (!d) return;
+    setWbData(d.datas.world_bank); setAdbData(d.datas.adb_short); setCustomData(d.datas.nespak_standard); setBuilderData(d.datas.custom_builder);
+    setSelectedTemplate(d.template); setLayout(d.layout || 'classic'); setCvId(d.cvId ?? null);
+    showToast('Draft restored.');
+  };
+  const missing = useMemo(() => missingFields(selectedTemplate, activeTemplateData), [selectedTemplate, activeTemplateData]);
+  const [check, setCheck] = useState(null); // null | { onContinue?, label? }
+  useEffect(() => {
+    const warn = (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } };
+    const keys = (e) => {
+      if (!(e.ctrlKey || e.metaKey) || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+    };
+    window.addEventListener('beforeunload', warn); window.addEventListener('keydown', keys);
+    return () => { window.removeEventListener('beforeunload', warn); window.removeEventListener('keydown', keys); };
+  }, [dirty, undo, redo]);
+
   // Fold `from` into the master, then fill blank fields of `to` from it (never overwrites typed values).
   const carryOver = (from, to) => {
     const m = toMaster(from, datas[from], master);
@@ -272,7 +304,7 @@ export default function App({ user, onLogout }) {
     try {
       const body = { name: cvLabel(), templateId: selectedTemplate, layout, data: activeTemplateData };
       const r = cvId ? await api('/cvs/' + cvId, { method: 'PUT', body }) : await api('/cvs', { method: 'POST', body });
-      setCvId(r.id); setLibKey((k) => k + 1);
+      setCvId(r.id); setLibKey((k) => k + 1); markSaved(selectedTemplate, activeTemplateData);
       showToast('Saved to library (new version recorded).');
     } catch (e) { showToast('Save failed: ' + e.message); }
   };
@@ -281,11 +313,13 @@ export default function App({ user, onLogout }) {
     setSelectedTemplate(cv.template_id);
     setters[cv.template_id](cv.data);
     setMaster((m) => toMaster(cv.template_id, cv.data, m));
-    setCvId(cv.id); setActiveTab('sec1'); setActiveView('studio');
+    markSaved(cv.template_id, cv.data); setCvId(cv.id); setActiveTab('sec1'); setActiveView('studio');
     showToast('Opened "' + cv.name + '" from library.');
   };
 
-  const handleDownloadDocx = async () => {
+  const handleDownloadDocx = () => (missing.length ? setCheck({ onContinue: runDownloadDocx, label: 'Export anyway' }) : runDownloadDocx());
+  const runDownloadDocx = async () => {
+    setCheck(null);
     try {
       const name = await downloadDocx(selectedTemplate, activeTemplateData, layout);
       showToast(`Downloaded ${name}`);
@@ -347,6 +381,7 @@ export default function App({ user, onLogout }) {
 
   const navItems = [
     { id: 'studio', label: 'CV Studio', sub: 'Editor & Live A4', icon: Edit3 },
+    { id: 'dashboard', label: 'Dashboard', sub: 'Library Overview', icon: BarChart3 },
     { id: 'templates', label: 'Template Registry', sub: 'Locked Formats', icon: LayoutGrid },
     { id: 'bank', label: 'Staff CV Bank', sub: 'Saved Profiles', icon: FolderOpen },
     { id: 'backend', label: 'Backend & API', sub: 'Node + JSON Engine', icon: Server, adminOnly: true }
@@ -362,8 +397,17 @@ export default function App({ user, onLogout }) {
         onExportJson={handleExportJSON} onDownloadDocx={handleDownloadDocx} onOpenAdmin={() => setAdminOpen(true)} onLogout={onLogout}
         onPrint={() => { if (activeView !== 'studio') setActiveView('studio'); setTimeout(() => window.print(), 100); }}
         onApplyMaster={() => { carryOver(selectedTemplate, selectedTemplate); showToast('Master Profile applied to blank fields only.'); }}
+        dark={dark} onToggleTheme={toggleDark} onUndo={undo} onRedo={redo} canUndo={canUndo} canRedo={canRedo} dirty={dirty} draftSavedAt={draftApi.savedAt} missingCount={missing.length} onCheck={() => setCheck({})}
         onImportJson={handleImportJSON} onClear={handleClearActiveToBlank} onDemoPartial={handleLoadPartialBlankDemo} onLoadSample={handleLoadActiveSample}
       />
+
+      {draftApi.draft && (
+        <div role="alert" className="no-print bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900 flex flex-wrap items-center gap-3">
+          <span>Unsaved draft found from {new Date(draftApi.draft.savedAt).toLocaleString()}.</span>
+          <button onClick={restoreDraft} className="font-semibold underline cursor-pointer">Restore</button>
+          <button onClick={draftApi.discard} className="font-semibold underline cursor-pointer">Discard</button>
+        </div>
+      )}
 
       {/* Toast Feedback */}
       {toastMessage && (
@@ -552,6 +596,7 @@ export default function App({ user, onLogout }) {
         {/* ===================================================================
             SCREEN 2: TEMPLATE REGISTRY
         =================================================================== */}
+        {activeView === 'dashboard' && <Dashboard refreshKey={libKey} onOpen={handleOpenSaved} />}
         {activeView === 'templates' && (
           <TemplateRegistry selectedTemplate={selectedTemplate} layout={layout} onSelect={handleSelectTemplate} />
         )}
@@ -560,7 +605,7 @@ export default function App({ user, onLogout }) {
             SCREEN 3: STAFF CV BANK
         =================================================================== */}
         {activeView === 'bank' && (
-          <StaffBank canEdit={canEdit} libKey={libKey} onOpenSaved={handleOpenSaved} onLoadStaff={handleLoadStaffFromBank}
+          <StaffBank onChanged={() => setLibKey((k) => k + 1)} canEdit={canEdit} libKey={libKey} onOpenSaved={handleOpenSaved} onLoadStaff={handleLoadStaffFromBank}
             onNewBlank={() => { handleClearActiveToBlank(); setActiveView('studio'); }}
             onResetBlank={(id) => { handleSelectTemplate(id, true); handleClearActiveToBlank(); }} />
         )}
@@ -724,6 +769,7 @@ export default function App({ user, onLogout }) {
       {/* =====================================================================
           RAW CV EXTRACTOR MODAL
       ===================================================================== */}
+      {check && <CompletenessPanel missing={missing} onClose={() => setCheck(null)} onContinue={check.onContinue} continueLabel={check.label} />}
       {adminOpen && <AdminPanel me={user} onClose={() => setAdminOpen(false)} />}
       {isExtractorOpen && (
         <div className="no-print fixed inset-0 z-50 bg-emerald-950/25 backdrop-blur-xs flex items-center justify-center p-4">
