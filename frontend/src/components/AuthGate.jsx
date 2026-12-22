@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
+import { LoginVisual } from './LoginVisual.jsx';
 
 const inp = 'w-full text-sm border border-slate-300 rounded-md px-3 py-2 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20';
 
@@ -16,26 +17,59 @@ export function AuthGate({ children }) {
     e.preventDefault(); setErr(''); setBusy(true);
     try { setUser((await api('/auth/login', { method: 'POST', body: f })).user); } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
+  return <LoginScreen f={f} setF={setF} err={err} busy={busy} onSubmit={submit} />;
+}
+
+// Same look as the NESPAK DCMS sign-in: green banner, welcome card on the left, branded panel on the right, green footer bar.
+function LoginScreen({ f, setF, err, busy, onSubmit }) {
+  const [show, setShow] = useState(false);
+  const field = 'w-full h-10 px-3.5 text-sm rounded-[10px] border-[1.5px] border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10 transition';
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-      <form onSubmit={submit} className="bg-white border border-slate-200 rounded-xl shadow-sm p-8 w-full max-w-sm space-y-5">
-        <div className="text-center space-y-3">
-          <div className="inline-block bg-emerald-700 text-white font-serif font-bold px-3 py-1.5 rounded tracking-widest text-sm">NESPAK</div>
+    <div className="min-h-screen lg:h-screen flex flex-col bg-white">
+      <header className="relative bg-gradient-to-r from-emerald-800 via-emerald-600 to-teal-600 shadow-md shadow-emerald-900/20 shrink-0">
+        <div className="relative max-w-[1360px] mx-auto px-5 py-3 flex items-center gap-4">
+          <img src="/login/nespak-logo.png" alt="NESPAK" className="h-10 w-auto bg-white rounded-lg p-1" />
           <div>
-            <h1 className="text-lg font-semibold text-slate-900">CV Manager</h1>
-            <p className="text-xs text-slate-500">Sign in to continue</p>
+            <div className="text-white font-extrabold uppercase tracking-wide text-base sm:text-lg leading-tight">CV Manager</div>
+            <div className="text-emerald-100 text-xs font-semibold uppercase tracking-wider">Template · Fill · Print</div>
           </div>
         </div>
-        <div className="space-y-3">
-          <div><label htmlFor="u" className="block text-xs font-medium text-slate-600 mb-1">Username</label>
-            <input id="u" className={inp} autoComplete="username" autoFocus value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} /></div>
-          <div><label htmlFor="p" className="block text-xs font-medium text-slate-600 mb-1">Password</label>
-            <input id="p" className={inp} type="password" autoComplete="current-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></div>
-        </div>
-        {err && <div role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">{err}</div>}
-        <button disabled={busy || !f.username || !f.password} className="w-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-sm font-semibold py-2 rounded-md cursor-pointer">{busy ? 'Signing in…' : 'Sign in'}</button>
-      </form>
-      <p className="mt-6 text-xs text-slate-400">Internal use only</p>
+      </header>
+
+      <main className="flex-1 min-h-0 grid lg:grid-cols-[40%_60%]">
+        <section className="relative flex items-center justify-center p-6 bg-emerald-900 overflow-y-auto">
+          <div aria-hidden="true" className="absolute -inset-8 bg-[url(/login/quaid-poster.png)] bg-cover bg-[30%_30%] blur-[20px] brightness-90 saturate-110" />
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-emerald-500/40 to-emerald-900/50" />
+          <form onSubmit={onSubmit} className="relative w-full max-w-[400px] bg-white border border-emerald-200 rounded-2xl shadow-2xl shadow-black/40 px-8 py-6 space-y-4">
+            <div className="text-center">
+              <img src="/login/nespak-logo.png" alt="NESPAK" className="h-14 w-auto mx-auto mb-2" />
+              <h1 className="text-xl font-bold text-emerald-950">Welcome to CV Manager</h1>
+              <p className="text-sm text-slate-500">Please sign-in to your account!</p>
+            </div>
+            {err && <div role="alert" className="text-sm text-rose-800 bg-rose-50 border border-rose-200 rounded-[10px] px-4 py-3">{err}</div>}
+            <div>
+              <label htmlFor="u" className="block text-[13px] font-semibold text-emerald-950 mb-1.5">User Name / Login ID</label>
+              <input id="u" className={field} placeholder="Enter username" autoComplete="username" autoFocus value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} />
+            </div>
+            <div>
+              <label htmlFor="p" className="block text-[13px] font-semibold text-emerald-950 mb-1.5">Password</label>
+              <div className="relative">
+                <input id="p" className={`${field} pr-16`} type={show ? 'text' : 'password'} placeholder="Enter password" autoComplete="current-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+                <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-2 top-1/2 -translate-y-1/2 text-[11.5px] font-semibold px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 text-slate-700 hover:border-emerald-600 hover:text-emerald-700 cursor-pointer">{show ? 'Hide' : 'Show'}</button>
+              </div>
+            </div>
+            <button disabled={busy || !f.username || !f.password} className="w-full h-11 rounded-[10px] bg-gradient-to-br from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 disabled:opacity-50 text-white text-[15px] font-semibold shadow-md shadow-emerald-600/30 cursor-pointer transition">{busy ? 'Signing in…' : 'Sign in'}</button>
+            <p className="text-center text-xs text-slate-400">Version 1.0</p>
+            <p className="text-center text-xs font-semibold text-emerald-800">NESPAK Islamabad Office</p>
+          </form>
+        </section>
+
+        <LoginVisual />
+      </main>
+
+      <footer className="shrink-0 h-10 flex items-center justify-center px-5 text-xs font-medium text-white bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-800">
+        &copy; {new Date().getFullYear()} National Engineering Services Pakistan (Pvt.) Limited. All rights reserved.
+      </footer>
     </div>
   );
 }
