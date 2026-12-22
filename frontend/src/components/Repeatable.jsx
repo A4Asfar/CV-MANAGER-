@@ -1,4 +1,3 @@
-import React from 'react';
 import { ArrowUp, ArrowDown, Copy, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 
 const btn = 'p-1 rounded text-emerald-700 hover:bg-emerald-100 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer';

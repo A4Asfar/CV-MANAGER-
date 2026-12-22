@@ -103,6 +103,24 @@ try {
   assert.equal((await call('DELETE', `/cvs/${t1}/permanent`, null, ck)).status, 200, 'admin purges');
   assert.equal((await call('POST', `/cvs/${t1}/restore`, null, ed)).status, 404, 'purged is gone for good');
 
+  // ---- staff directory ----
+  assert.equal((await call('POST', '/staff', { name: 'Engr. Test Person', designation: 'Structural Engineer', pec: 'Civil/123' }, viewer)).status, 403, 'viewer cannot add staff');
+  assert.equal((await call('POST', '/staff', { name: '  ' }, ed)).status, 400);
+  const st = await call('POST', '/staff', { name: 'Engr. Test Person', designation: 'Structural Engineer', pec: 'Civil/123' }, ed); assert.equal(st.status, 201);
+  assert.equal((await call('POST', '/staff', { name: 'engr. test person' }, ed)).status, 409, 'duplicate name');
+  const sid = st.json.id;
+  const sc = await call('POST', '/cvs', { name: 'Staff CV', templateId: 'world_bank', data: { z: 1 }, staffId: sid }, ed);
+  assert.equal(sc.json.staff_id, sid);
+  assert.equal((await call('POST', '/cvs', { name: 'Bad', templateId: 'world_bank', data: {}, staffId: 9999 }, ed)).status, 400, 'unknown staff');
+  assert.equal((await call('GET', `/cvs?staff=${sid}`, null, viewer)).json.cvs[0].staff_name, 'Engr. Test Person');
+  assert.equal((await call('GET', '/staff', null, viewer)).json.staff.find((x) => x.id === sid).cv_count, 1);
+  assert.equal((await call('PATCH', `/staff/${sid}`, { designation: 'Senior Engineer' }, ed)).status, 200);
+  assert.equal((await call('PATCH', `/cvs/${sc.json.id}/meta`, { staffId: null }, ed)).json.staff_id, null, 'unlink');
+  assert.equal((await call('PATCH', `/staff/${sid}`, { active: false }, ed)).status, 200);
+  assert.equal((await call('GET', '/staff', null, viewer)).json.staff.some((x) => x.id === sid), false, 'inactive staff are hidden');
+  assert.equal((await call('GET', '/staff?all=1', null, viewer)).json.staff.some((x) => x.id === sid), true);
+  await call('DELETE', `/cvs/${sc.json.id}`, null, ed); await call('DELETE', `/cvs/${sc.json.id}/permanent`, null, ck);
+
   assert.equal((await call('PATCH', '/users/1', { active: false }, ck)).status, 400, 'last admin protected');
   const docx = await call('POST', '/cv/generate-docx', { templateId: 'world_bank', data: { nameOfPerson: 'A B' } }, viewer);
   assert.equal(docx.status, 200); assert.match(docx.res.headers.get('content-type'), /wordprocessingml/);

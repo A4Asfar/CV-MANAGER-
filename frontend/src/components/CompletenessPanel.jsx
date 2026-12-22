@@ -1,5 +1,4 @@
 import { useEscape } from '../lib/useEditor.js';
-import React from 'react';
 import { CheckCircle2, AlertTriangle, X } from 'lucide-react';
 
 // Checklist of blank fields for the active CV; shown before export or on demand.

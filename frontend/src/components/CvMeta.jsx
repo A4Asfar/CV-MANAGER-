@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X } from 'lucide-react';
 import { STATUS_META } from '../data/catalog.js';
 
@@ -13,7 +13,7 @@ export const TagChips = ({ tags = [], onRemove }) => tags.map((t) => (
 ));
 
 // Status + tags of the CV being edited. Saved CVs update immediately; a new CV carries them into its first save.
-export function CvMeta({ status, tags, role, saved, onChange }) {
+export function CvMeta({ status, tags, staffId, staffList = [], role, saved, onChange }) {
   const [draft, setDraft] = useState('');
   const locked = status === 'approved' && role !== 'admin';
   const canEdit = role !== 'viewer';
@@ -28,6 +28,12 @@ export function CvMeta({ status, tags, role, saved, onChange }) {
         <select aria-label="CV status" value={status} disabled={!canEdit || locked} onChange={(e) => onChange({ status: e.target.value })}
           className="text-xs border border-slate-300 rounded-md px-2 py-1 bg-white text-slate-900 disabled:opacity-60">
           {Object.entries(STATUS_META).map(([id, m]) => <option key={id} value={id} disabled={id === 'approved' && role !== 'admin'}>{m.label}</option>)}
+        </select>
+      </label>
+      <label className="flex items-center gap-2 text-slate-500">Staff
+        <select aria-label="Linked staff member" value={staffId ?? ''} disabled={!canEdit} onChange={(e) => onChange({ staffId: e.target.value === '' ? null : Number(e.target.value) })}
+          className="text-xs border border-slate-300 rounded-md px-2 py-1 bg-white text-slate-900 max-w-48 disabled:opacity-60">
+          <option value="">Not linked</option>{staffList.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </label>
       {locked && <span className="text-slate-400">Approved — only an admin can change this.</span>}

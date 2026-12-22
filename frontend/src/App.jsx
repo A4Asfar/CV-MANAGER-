@@ -1,41 +1,5 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import {
-FileText,
-  Printer,
-  Download,
-  Trash2,
-  Plus,
-  Lock,
-  Edit3,
-  CheckCircle2,
-  AlertCircle,
-  Sparkles,
-  RotateCcw,
-  Layers,
-  BarChart3,
-  User,
-  GraduationCap,
-  Briefcase,
-  Award,
-  Code,
-  X,
-  Eye,
-  FileCheck2,
-  Server,
-  Database,
-  LayoutGrid,
-  Play,
-  ZoomIn,
-  ZoomOut,
-  Check,
-  Copy,
-  ShieldCheck,
-  Activity,
-  FolderOpen,
-  ArrowRight,
-  BookOpen,
-  FileSpreadsheet
-} from 'lucide-react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { FileText, Edit3, CheckCircle2, AlertCircle, Sparkles, Layers, BarChart3, User, GraduationCap, Briefcase, Award, Code, X, Eye, FileCheck2, Server, LayoutGrid, Play, ZoomIn, ZoomOut, Check, Copy, ShieldCheck, Activity, FolderOpen } from 'lucide-react';
 import { createBlankWorldBankData } from './data/schemas.js';
 import { SAMPLE_WORLD_BANK_FULL_DATA, RAW_SAMPLE_PARTIAL_CV } from './data/samples.js';
 import { CvMeta } from './components/CvMeta.jsx';
@@ -47,7 +11,7 @@ import { missingFields } from './lib/completeness.js';
 import { TemplateRegistry } from './components/TemplateRegistry.jsx';
 import { StaffBank } from './components/StaffBank.jsx';
 import { AppHeader } from './components/AppHeader.jsx';
-import { TEMPLATE_CATALOG, STAFF_CV_BANK, API_ENDPOINTS } from './data/catalog.js';
+import { TEMPLATE_CATALOG, API_ENDPOINTS } from './data/catalog.js';
 import { createBlankBuilderData } from './lib/builder.js';
 import { CustomBuilderEditor } from './components/CustomBuilderEditor.jsx';
 import { CustomBuilderPreview } from './components/CustomBuilderPreview.jsx';
@@ -60,7 +24,6 @@ import { SchemaEditor } from './components/SchemaEditor.jsx';
 import { SchemaPreview } from './components/SchemaPreview.jsx';
 import { uploadCv } from './lib/api.js';
 import { AdminPanel } from './components/AdminPanel.jsx';
-import { SavedCvs } from './components/SavedCvs.jsx';
 import { api } from './lib/api.js';
 import { ModernPreview } from './components/ModernPreview.jsx';
 import { SCHEMAS, blankFromSchema, countFields, SAMPLE_ADB_SCHEMA_DATA, SAMPLE_STANDARD_DATA, RAW_SAMPLE_ADB } from './data/formSchemas.js';
@@ -75,7 +38,8 @@ export default function App({ user, onLogout }) {
   const [cvId, setCvId] = useState(null);
   const [cvRev, setCvRev] = useState(null); // revision of the library CV we loaded; guards against overwriting others' saves
   const [conflict, setConflict] = useState(null);
-  const [meta, setMeta] = useState({ status: 'draft', tags: [] });
+  const [meta, setMeta] = useState({ status: 'draft', tags: [], staffId: null });
+  const [staffList, setStaffList] = useState([]);
   const [activeView, setActiveView] = useState('studio');
   const [selectedTemplate, setSelectedTemplate] = useState('world_bank');
   const [layout, setLayout] = useState('classic');
@@ -135,6 +99,7 @@ export default function App({ user, onLogout }) {
     showToast('Draft restored.');
   };
   useEscape(() => setIsExtractorOpen(false));
+  useEffect(() => { api('/staff').then((r) => setStaffList(r.staff)).catch(() => {}); }, [libKey]);
   const missing = useMemo(() => missingFields(selectedTemplate, activeTemplateData), [selectedTemplate, activeTemplateData]);
   const saveRef = useRef(null);
   const [check, setCheck] = useState(null); // null | { onContinue?, label? }
@@ -191,15 +156,13 @@ export default function App({ user, onLogout }) {
     );
   };
 
-  const handleLoadStaffFromBank = (staffItem) => {
-    setSelectedTemplate(staffItem.templateId);
-    setActiveTab('sec1');
-    if (staffItem.templateId === 'world_bank') setWbData(staffItem.data);
-    else if (staffItem.templateId === 'adb_short') setAdbData(staffItem.data);
-    else setCustomData(staffItem.data);
-    setMaster((m) => toMaster(staffItem.templateId, staffItem.data, m));
+  // Start a fresh World Bank CV for a directory entry: blank (never seeded from the sample master), pre-filled with their details, linked to them.
+  const handleNewCvForStaff = (p) => {
+    setSelectedTemplate('world_bank'); setLayout('classic'); setActiveTab('sec1');
+    setWbData({ ...createBlankWorldBankData(), nameOfPerson: p.name, positionInFirm: p.designation, pecRegistration: p.pec });
+    setCvId(null); setCvRev(null); setMeta({ status: 'draft', tags: [], staffId: p.id });
     setActiveView('studio');
-    showToast(`Loaded "${staffItem.staffName}" into CV Studio.`);
+    showToast(`New CV for ${p.name}. Fill in the rest, then save to the library.`);
   };
 
   // Compute active template's filled vs blank field stats
@@ -316,8 +279,8 @@ export default function App({ user, onLogout }) {
       const update = cvId && !asCopy;
       // Status/tags are sent only for a new CV; for an existing one they change through the meta panel (PATCH),
       // so the server can apply its own rule: editing an approved CV sends it back to review.
-      const r = update ? await api('/cvs/' + cvId, { method: 'PUT', body: { ...body, rev: cvRev, force } }) : await api('/cvs', { method: 'POST', body: { ...body, tags: meta.tags, status: meta.status === 'approved' ? 'draft' : meta.status } });
-      setCvId(r.id); setCvRev(r.rev); setMeta({ status: r.status, tags: r.tags }); setLibKey((k) => k + 1); markSaved(selectedTemplate, activeTemplateData);
+      const r = update ? await api('/cvs/' + cvId, { method: 'PUT', body: { ...body, rev: cvRev, force } }) : await api('/cvs', { method: 'POST', body: { ...body, tags: meta.tags, staffId: meta.staffId, status: meta.status === 'approved' ? 'draft' : meta.status } });
+      setCvId(r.id); setCvRev(r.rev); setMeta({ status: r.status, tags: r.tags, staffId: r.staff_id }); setLibKey((k) => k + 1); markSaved(selectedTemplate, activeTemplateData);
       showToast(asCopy ? 'Saved as a new copy.' : r.status !== meta.status ? 'Saved. Content changed, so the CV went back to "In review".' : 'Saved to library (new version recorded).');
     } catch (e) {
       if (e.body?.code === 'conflict') setConflict(e.message); else showToast('Save failed: ' + e.message);
@@ -328,7 +291,7 @@ export default function App({ user, onLogout }) {
     const prev = meta;
     setMeta((m) => ({ ...m, ...patch }));
     if (!cvId) return;
-    try { const r = await api(`/cvs/${cvId}/meta`, { method: 'PATCH', body: patch }); setMeta({ status: r.status, tags: r.tags }); setLibKey((k) => k + 1); }
+    try { const r = await api(`/cvs/${cvId}/meta`, { method: 'PATCH', body: patch }); setMeta({ status: r.status, tags: r.tags, staffId: r.staff_id }); setLibKey((k) => k + 1); }
     catch (e) { setMeta(prev); showToast(e.message); }
   };
   const handleOpenSaved = (cv) => {
@@ -336,7 +299,7 @@ export default function App({ user, onLogout }) {
     setSelectedTemplate(cv.template_id);
     setters[cv.template_id](cv.data);
     setMaster((m) => toMaster(cv.template_id, cv.data, m));
-    markSaved(cv.template_id, cv.data); setCvId(cv.id); setCvRev(cv.rev); setMeta({ status: cv.status, tags: cv.tags }); setActiveTab('sec1'); setActiveView('studio');
+    markSaved(cv.template_id, cv.data); setCvId(cv.id); setCvRev(cv.rev); setMeta({ status: cv.status, tags: cv.tags, staffId: cv.staff_id }); setActiveTab('sec1'); setActiveView('studio');
     showToast('Opened "' + cv.name + '" from library.');
   };
 
@@ -424,7 +387,7 @@ export default function App({ user, onLogout }) {
         onImportJson={handleImportJSON} onClear={handleClearActiveToBlank} onDemoPartial={handleLoadPartialBlankDemo} onLoadSample={handleLoadActiveSample}
       />
 
-      {activeView === 'studio' && <CvMeta status={meta.status} tags={meta.tags} role={user.role} saved={!!cvId} onChange={changeMeta} />}
+      {activeView === 'studio' && <CvMeta status={meta.status} tags={meta.tags} staffId={meta.staffId} staffList={staffList} role={user.role} saved={!!cvId} onChange={changeMeta} />}
       {draftApi.draft && (
         <div role="alert" className="no-print bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900 flex flex-wrap items-center gap-3">
           <span>Unsaved draft found from {new Date(draftApi.draft.savedAt).toLocaleString()}.</span>
@@ -626,9 +589,7 @@ export default function App({ user, onLogout }) {
             SCREEN 3: STAFF CV BANK
         =================================================================== */}
         {activeView === 'bank' && (
-          <StaffBank onChanged={() => setLibKey((k) => k + 1)} canEdit={canEdit} isAdmin={user.role === 'admin'} libKey={libKey} onOpenSaved={handleOpenSaved} onLoadStaff={handleLoadStaffFromBank}
-            onNewBlank={() => { handleClearActiveToBlank(); setActiveView('studio'); }}
-            onResetBlank={(id) => { handleSelectTemplate(id, true); handleClearActiveToBlank(); }} />
+          <StaffBank onChanged={() => setLibKey((k) => k + 1)} canEdit={canEdit} isAdmin={user.role === 'admin'} libKey={libKey} onOpenSaved={handleOpenSaved} onNewCvForStaff={handleNewCvForStaff} />
         )}
 
         {/* ===================================================================

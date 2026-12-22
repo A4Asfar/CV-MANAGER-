@@ -62,20 +62,43 @@ export const cleanTags = (v) => [...new Set((Array.isArray(v) ? v : []).map((t) 
 const escLike = (x) => String(x).replace(/[\\%_]/g, (c) => '\\' + c);
 const parseRow = (r) => ({ ...r, tags: JSON.parse(r.tags || '[]') });
 const SORTS = { updated: 'updated_at DESC', name: 'name COLLATE NOCASE ASC', template: 'template_id ASC, name COLLATE NOCASE ASC' };
+// ---- staff directory ----
+const cleanStaff = (b = {}) => ({ name: String(b.name ?? '').trim().slice(0, 100), designation: String(b.designation ?? '').trim().slice(0, 100), pec: String(b.pec ?? '').trim().slice(0, 50), office: String(b.office ?? '').trim().slice(0, 100) });
+authRouter.get('/staff', requireRole('viewer'), (req, res) => {
+  const all = req.query.all === '1';
+  res.json({ staff: db.prepare(`SELECT s.*, (SELECT COUNT(*) FROM cvs c WHERE c.staff_id = s.id AND c.deleted = 0) AS cv_count FROM staff s ${all ? '' : 'WHERE s.active = 1'} ORDER BY s.name COLLATE NOCASE`).all() });
+});
+authRouter.post('/staff', requireRole('editor'), (req, res) => {
+  const f = cleanStaff(req.body);
+  if (!f.name) return res.status(400).json({ error: 'Name is required.' });
+  if (db.prepare('SELECT 1 FROM staff WHERE active = 1 AND lower(name) = lower(?)').get(f.name)) return res.status(409).json({ error: 'A staff member with this name already exists.' });
+  const id = Number(db.prepare('INSERT INTO staff (name, designation, pec, office, created_by) VALUES (?,?,?,?,?)').run(f.name, f.designation, f.pec, f.office, req.user.username).lastInsertRowid);
+  audit(req.user.username, 'staff_created', `#${id} ${f.name}`); res.status(201).json({ id });
+});
+authRouter.patch('/staff/:id', requireRole('editor'), (req, res) => {
+  const id = Number(req.params.id), cur = db.prepare('SELECT * FROM staff WHERE id = ?').get(id);
+  if (!cur) return res.status(404).json({ error: 'Not found.' });
+  const f = { ...cleanStaff({ ...cur, ...req.body }) };
+  if (!f.name) return res.status(400).json({ error: 'Name is required.' });
+  const active = req.body?.active === undefined ? cur.active : req.body.active ? 1 : 0;
+  db.prepare('UPDATE staff SET name=?, designation=?, pec=?, office=?, active=? WHERE id=?').run(f.name, f.designation, f.pec, f.office, active, id);
+  audit(req.user.username, active === cur.active ? 'staff_updated' : active ? 'staff_reactivated' : 'staff_deactivated', `#${id} ${f.name}`); res.json({ ok: true });
+});
 authRouter.get('/cvs/trash', requireRole('editor'), (_q, res) => {
   res.json({ days: TRASH_DAYS, cvs: db.prepare('SELECT id, name, template_id, status, deleted_by, deleted_at FROM cvs WHERE deleted = 1 ORDER BY deleted_at DESC').all() });
 });
 authRouter.get('/cvs', requireRole('viewer'), (req, res) => {
-  const { q = '', template = '', status = '', tag = '', sort = 'updated' } = req.query;
+  const { q = '', template = '', status = '', tag = '', staff = '', sort = 'updated' } = req.query;
   const where = ['deleted = 0'], args = [];
   if (template) { where.push('template_id = ?'); args.push(String(template)); }
+  if (Number.isInteger(Number(staff)) && String(staff).trim()) { where.push('staff_id = ?'); args.push(Number(staff)); }
   if (STATUSES.includes(status)) { where.push('status = ?'); args.push(status); }
   if (String(tag).trim()) { where.push("tags LIKE ? ESCAPE '\\'"); args.push(`%"${escLike(String(tag).trim().toLowerCase())}"%`); }
   if (String(q).trim()) {
     const like = `%${escLike(String(q).trim())}%`;
     where.push("(name LIKE ? ESCAPE '\\' OR data LIKE ? ESCAPE '\\')"); args.push(like, like);
   }
-  const rows = db.prepare(`SELECT id, name, template_id, layout, status, tags, updated_by, updated_at FROM cvs WHERE ${where.join(' AND ')} ORDER BY ${SORTS[sort] || SORTS.updated}`).all(...args).map(parseRow);
+  const rows = db.prepare(`SELECT id, name, template_id, layout, status, tags, staff_id, (SELECT name FROM staff WHERE staff.id = cvs.staff_id) AS staff_name, updated_by, updated_at FROM cvs WHERE ${where.join(' AND ')} ORDER BY ${SORTS[sort] || SORTS.updated}`).all(...args).map(parseRow);
   res.json({ cvs: rows });
 });
 authRouter.get('/tags', requireRole('viewer'), (_q, res) => {
@@ -146,10 +169,11 @@ authRouter.get('/cvs/:id/versions/:vid', requireRole('viewer'), (req, res) => {
 // Create (POST) or update (PUT). Updates are optimistic: the client sends the `rev` it loaded; if someone saved
 // in between we answer 409 with who/when, and the client may retry with force=true or save as a copy.
 const saveCv = (req, res) => {
-  const { name = '', templateId = '', layout = 'classic', data, rev, force = false, status, tags } = req.body ?? {};
+  const { name = '', templateId = '', layout = 'classic', data, rev, force = false, status, tags, staffId } = req.body ?? {};
   if (!String(name).trim() || !templateId || !data || typeof data !== 'object') return res.status(400).json({ error: 'name, templateId and data are required.' });
   if (status !== undefined && !STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid status.' });
   if (status === 'approved' && req.user.role !== 'admin') return res.status(403).json({ error: 'Only an admin can approve a CV.' });
+  if (staffId != null && !db.prepare('SELECT 1 FROM staff WHERE id = ?').get(Number(staffId))) return res.status(400).json({ error: 'Unknown staff member.' });
   const json = JSON.stringify(data);
   const updating = !!req.params.id;
   const result = tx(() => {
@@ -163,24 +187,28 @@ const saveCv = (req, res) => {
       const next = status ?? (cur.status === 'approved' && cur.data !== json ? 'review' : cur.status);
       db.prepare("UPDATE cvs SET name=?, template_id=?, layout=?, data=?, status=?, tags=COALESCE(?, tags), updated_by=?, updated_at=datetime('now'), rev = rev + 1 WHERE id=?")
         .run(name, templateId, layout, json, next, tags === undefined ? null : JSON.stringify(cleanTags(tags)), req.user.username, id);
-    } else id = Number(db.prepare('INSERT INTO cvs (name, template_id, layout, data, status, tags, updated_by) VALUES (?,?,?,?,?,?,?)').run(name, templateId, layout, json, status ?? 'draft', JSON.stringify(cleanTags(tags)), req.user.username).lastInsertRowid);
+    } else id = Number(db.prepare('INSERT INTO cvs (name, template_id, layout, data, status, tags, staff_id, updated_by) VALUES (?,?,?,?,?,?,?,?)').run(name, templateId, layout, json, status ?? 'draft', JSON.stringify(cleanTags(tags)), staffId == null ? null : Number(staffId), req.user.username).lastInsertRowid);
     db.prepare('INSERT INTO cv_versions (cv_id, data, saved_by) VALUES (?,?,?)').run(id, json, req.user.username);
-    return { status: updating ? 200 : 201, body: { id, ...db.prepare('SELECT rev, status, tags FROM cvs WHERE id = ?').get(id) } };
+    return { status: updating ? 200 : 201, body: { id, ...db.prepare('SELECT rev, status, tags, staff_id FROM cvs WHERE id = ?').get(id) } };
   });
   if (result.status < 300) audit(req.user.username, updating ? (force ? 'cv_overwritten' : 'cv_updated') : 'cv_created', `#${result.body.id} ${name}`);
   res.status(result.status).json(result.body.tags ? { ...result.body, tags: JSON.parse(result.body.tags) } : result.body);
 };
 // Status / tags only: no new content version, no conflict check.
 authRouter.patch('/cvs/:id/meta', requireRole('editor'), (req, res) => {
-  const id = Number(req.params.id), { status, tags } = req.body ?? {};
+  const id = Number(req.params.id), { status, tags, staffId } = req.body ?? {};
   const cur = db.prepare('SELECT status FROM cvs WHERE id = ? AND deleted = 0').get(id);
   if (!cur) return res.status(404).json({ error: 'Not found.' });
   if (status !== undefined && !STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid status.' });
   if ((status === 'approved' || (cur.status === 'approved' && status !== undefined && status !== 'approved')) && req.user.role !== 'admin') return res.status(403).json({ error: 'Only an admin can approve or un-approve a CV.' });
   if (status !== undefined) db.prepare('UPDATE cvs SET status = ? WHERE id = ?').run(status, id);
   if (tags !== undefined) db.prepare('UPDATE cvs SET tags = ? WHERE id = ?').run(JSON.stringify(cleanTags(tags)), id);
-  audit(req.user.username, 'cv_meta', `#${id} ${JSON.stringify({ status, tags })}`);
-  res.json({ ok: true, ...parseRow(db.prepare('SELECT status, tags FROM cvs WHERE id = ?').get(id)) });
+  if (staffId !== undefined) {
+    if (staffId !== null && !db.prepare('SELECT 1 FROM staff WHERE id = ?').get(Number(staffId))) return res.status(400).json({ error: 'Unknown staff member.' });
+    db.prepare('UPDATE cvs SET staff_id = ? WHERE id = ?').run(staffId === null ? null : Number(staffId), id);
+  }
+  audit(req.user.username, 'cv_meta', `#${id} ${JSON.stringify({ status, tags, staffId })}`);
+  res.json({ ok: true, ...parseRow(db.prepare('SELECT status, tags, staff_id FROM cvs WHERE id = ?').get(id)) });
 });
 authRouter.post('/cvs', requireRole('editor'), saveCv);
 authRouter.put('/cvs/:id', requireRole('editor'), saveCv);

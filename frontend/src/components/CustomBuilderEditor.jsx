@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Plus, Eye, EyeOff } from 'lucide-react';
 import { ItemTools, moveItem, dupItem, delItem, editAt, COLLAPSE_CLASS } from './Repeatable.jsx';
 import { BLOCK_TYPES, createBlock, newId } from '../lib/builder.js';

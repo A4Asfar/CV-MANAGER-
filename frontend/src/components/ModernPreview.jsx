@@ -1,4 +1,3 @@
-import React from 'react';
 
 // Modern print layouts fed by the NESPAK Standard data (same fields, different look). Blank stays blank.
 const Blank = () => <span>&nbsp;</span>;

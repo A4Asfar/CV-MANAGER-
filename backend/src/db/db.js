@@ -15,6 +15,8 @@ CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT UNIQUE N
 CREATE TABLE IF NOT EXISTS cvs (id INTEGER PRIMARY KEY, name TEXT NOT NULL, template_id TEXT NOT NULL, layout TEXT NOT NULL DEFAULT 'classic',
   data TEXT NOT NULL, updated_by TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')), deleted INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS cv_versions (id INTEGER PRIMARY KEY, cv_id INTEGER NOT NULL, data TEXT NOT NULL, saved_by TEXT NOT NULL, saved_at TEXT NOT NULL DEFAULT (datetime('now')));
+CREATE TABLE IF NOT EXISTS staff (id INTEGER PRIMARY KEY, name TEXT NOT NULL, designation TEXT NOT NULL DEFAULT '', pec TEXT NOT NULL DEFAULT '', office TEXT NOT NULL DEFAULT '',
+  active INTEGER NOT NULL DEFAULT 1, created_by TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')));
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, at TEXT NOT NULL DEFAULT (datetime('now')), username TEXT, action TEXT NOT NULL, detail TEXT);
 `);
 // Lightweight migrations for databases created by earlier versions.
@@ -25,6 +27,7 @@ if (!cols('cvs').includes('status')) db.exec("ALTER TABLE cvs ADD COLUMN status 
 if (!cols('cvs').includes('tags')) db.exec("ALTER TABLE cvs ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'");
 if (!cols('cvs').includes('deleted_at')) db.exec('ALTER TABLE cvs ADD COLUMN deleted_at TEXT');
 if (!cols('cvs').includes('deleted_by')) db.exec('ALTER TABLE cvs ADD COLUMN deleted_by TEXT');
+if (!cols('cvs').includes('staff_id')) db.exec('ALTER TABLE cvs ADD COLUMN staff_id INTEGER');
 db.exec('CREATE INDEX IF NOT EXISTS idx_versions_cv ON cv_versions (cv_id)');
 export const audit = (username, action, detail = '') => db.prepare('INSERT INTO audit (username, action, detail) VALUES (?,?,?)').run(username ?? null, action, String(detail));
 

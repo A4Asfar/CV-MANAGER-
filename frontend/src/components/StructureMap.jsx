@@ -1,4 +1,3 @@
-import React from 'react';
 import { Lock, Layers } from 'lucide-react';
 import { SCHEMAS, allSections } from '../data/formSchemas.js';
 

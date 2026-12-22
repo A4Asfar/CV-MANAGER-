@@ -1,41 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { toRoman } from '../lib/extract.js';
-import {
-FileText,
-  Printer,
-  Download,
-  Trash2,
-  Plus,
-  Lock,
-  Edit3,
-  CheckCircle2,
-  AlertCircle,
-  Sparkles,
-  RotateCcw,
-  Layers,
-  User,
-  GraduationCap,
-  Briefcase,
-  Award,
-  Code,
-  X,
-  Eye,
-  FileCheck2,
-  Server,
-  Database,
-  LayoutGrid,
-  Play,
-  ZoomIn,
-  ZoomOut,
-  Check,
-  Copy,
-  ShieldCheck,
-  Activity,
-  FolderOpen,
-  ArrowRight,
-  BookOpen,
-  FileSpreadsheet
-} from 'lucide-react';
+import { Plus, BookOpen } from 'lucide-react';
 import { FormInput, EmptySectionHint } from './common.jsx';
 import { ItemTools, moveItem, dupItem, delItem, COLLAPSE_CLASS } from './Repeatable.jsx';
 

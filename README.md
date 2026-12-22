@@ -6,7 +6,7 @@ Intranet/offline tool that turns CVs into standard Word (.docx) formats, with lo
 - `frontend/` Vite + React editor with live A4 preview. Dev port 5173, proxies /api.
 
 Templates: World Bank, ADB TECH-6, NESPAK Standard, Custom builder (all render to .docx).
-Features: upload extraction (.pdf/.docx/.txt), roles (admin/editor/viewer), versioned CV library with search/filter, version history (compare + restore), bulk .docx export (zip), dashboard, completeness check before export, undo/redo, local draft autosave, unsaved-changes warning, dark mode, audit log, DB backup download, forced password change on first login.
+Features: upload extraction (.pdf/.docx/.txt), roles (admin/editor/viewer), staff directory linked to CVs, versioned CV library with search/filter, status (draft/review/approved) and tags, trash with restore, version history (compare + restore), bulk .docx export (zip), dashboard, completeness check before export, undo/redo, local draft autosave, unsaved-changes warning, dark mode, audit log, DB backup download, forced password change on first login.
 
 ## Dev
 ```

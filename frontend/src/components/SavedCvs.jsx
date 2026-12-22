@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { History, Download, Search, X } from 'lucide-react';
 import { useEscape } from '../lib/useEditor.js';
 import { api, downloadFile } from '../lib/api.js';
@@ -71,7 +71,8 @@ function Trash({ isAdmin, onChanged, refreshKey }) {
 }
 
 // Server-side CV library (SQLite): search, filter, bulk export, version history.
-export function SavedCvs({ canEdit, isAdmin, refreshKey, onOpen, onChanged }) {
+export function SavedCvs({ canEdit, isAdmin, refreshKey, onOpen, onChanged, staff = '', onStaffChange = () => {} }) {
+  const [staffList, setStaffList] = useState([]);
   const [tab, setTab] = useState('library');
   const [notice, setNotice] = useState(null); // { id, name } of the CV just moved to the trash
   const [rows, setRows] = useState(null);
@@ -89,11 +90,12 @@ export function SavedCvs({ canEdit, isAdmin, refreshKey, onOpen, onChanged }) {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      const qs = new URLSearchParams({ q, template, status, tag, sort });
+      const qs = new URLSearchParams({ q, template, status, tag, staff, sort });
       api(`/cvs?${qs}`).then((r) => { setRows(r.cvs); setErr(''); }).catch((e) => setErr(e.message));
     }, 250);
     return () => clearTimeout(t);
-  }, [q, template, status, tag, sort, refreshKey, reload]);
+  }, [q, template, status, tag, staff, sort, refreshKey, reload]);
+  useEffect(() => { api('/staff?all=1').then((r) => setStaffList(r.staff)).catch(() => {}); }, [refreshKey]);
   useEffect(() => { api('/tags').then((r) => setAllTags(r.tags)).catch(() => {}); }, [refreshKey, reload]);
 
   const allOn = useMemo(() => rows?.length && rows.every((r) => picked.has(r.id)), [rows, picked]);
@@ -116,6 +118,8 @@ export function SavedCvs({ canEdit, isAdmin, refreshKey, onOpen, onChanged }) {
             <input className={`${field} pl-7 w-48`} placeholder="Search name or content" aria-label="Search CVs" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <select className={field} aria-label="Filter by template" value={template} onChange={(e) => setTemplate(e.target.value)}>
             <option value="">All templates</option>{Object.entries(NAMES).map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
+          {staffList.length > 0 && <select className={field} aria-label="Filter by staff" value={staff} onChange={(e) => onStaffChange(e.target.value)}>
+            <option value="">Any staff</option>{staffList.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
           <select className={field} aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">Any status</option>{Object.entries(STATUS_META).map(([id, m]) => <option key={id} value={id}>{m.label}</option>)}</select>
           {allTags.length > 0 && <select className={field} aria-label="Filter by tag" value={tag} onChange={(e) => setTag(e.target.value)}>
@@ -139,12 +143,12 @@ export function SavedCvs({ canEdit, isAdmin, refreshKey, onOpen, onChanged }) {
           {picked.size > 0 && <button disabled={busy} onClick={exportZip} className={`${small} bg-emerald-700 border-emerald-700 text-white inline-flex items-center gap-1`}><Download className="w-3.5 h-3.5" />{busy ? 'Preparing…' : `Export ${picked.size} as .docx (zip)`}</button>}
         </div>
       )}
-      {rows?.length === 0 && <div className="text-xs italic text-slate-500">{q || template || status || tag ? 'No CVs match your search.' : 'Nothing saved yet — use "Save to library" in the editor.'}</div>}
+      {rows?.length === 0 && <div className="text-xs italic text-slate-500">{q || template || status || tag || staff ? 'No CVs match your search.' : 'Nothing saved yet — use "Save to library" in the editor.'}</div>}
       {rows?.map((r) => (
         <div key={r.id} className="flex items-center justify-between gap-3 border border-slate-200 rounded-lg px-3 py-2 text-xs">
           <label className="flex items-center gap-3 min-w-0 cursor-pointer">
             <input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Select ${r.name}`} />
-            <span className="min-w-0"><span className="flex items-center gap-2 flex-wrap"><span className="font-semibold text-slate-900 truncate">{r.name}</span><StatusBadge status={r.status} /><TagChips tags={r.tags} /></span><span className="text-slate-500">{NAMES[r.template_id] || r.template_id} · {r.updated_by} · {r.updated_at}</span></span>
+            <span className="min-w-0"><span className="flex items-center gap-2 flex-wrap"><span className="font-semibold text-slate-900 truncate">{r.name}</span><StatusBadge status={r.status} />{r.staff_name && <span className="text-[11px] text-slate-600">· {r.staff_name}</span>}<TagChips tags={r.tags} /></span><span className="text-slate-500">{NAMES[r.template_id] || r.template_id} · {r.updated_by} · {r.updated_at}</span></span>
           </label>
           <div className="flex gap-1.5 shrink-0">
             <button className={`${small} border-slate-300 inline-flex items-center gap-1`} onClick={() => setHistory(r)}><History className="w-3.5 h-3.5" />History</button>

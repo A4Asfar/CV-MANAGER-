@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useEscape } from '../lib/useEditor.js';
 import { api, downloadFile } from '../lib/api.js';
 

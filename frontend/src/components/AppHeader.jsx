@@ -1,4 +1,3 @@
-import React from 'react';
 import { TEMPLATE_LABELS } from '../data/catalog.js';
 import { FileText, Printer, Download, Trash2, Sparkles, RotateCcw, Database, FolderOpen, FileSpreadsheet, LogOut, Save, User, Undo2, Redo2, Moon, Sun, ClipboardCheck } from 'lucide-react';
 

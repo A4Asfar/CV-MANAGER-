@@ -1,7 +1,3 @@
-import { blankFromSchema, STANDARD_SCHEMA, SAMPLE_ADB_SCHEMA_DATA } from './formSchemas.js';
-import { SAMPLE_WORLD_BANK_FULL_DATA, SAMPLE_ADB_DATA, RAW_SAMPLE_PARTIAL_CV } from './samples.js';
-import { extractIntoTemplate } from '../lib/extract.js';
-
 const TEMPLATE_CATALOG = {
   world_bank: {
     id: 'world_bank',
@@ -73,45 +69,6 @@ const TEMPLATE_CATALOG = {
   }
 };
 
-const STAFF_CV_BANK = [
-  {
-    id: 'staff_sample',
-    staffName: 'Dr. Sample Person (Full Schema)',
-    designation: 'Chief Engineer (Structures)',
-    pec: 'PEC: Civil / 00000',
-    templateId: 'world_bank',
-    status: 'Complete Master CV',
-    data: SAMPLE_WORLD_BANK_FULL_DATA
-  },
-  {
-    id: 'staff_ayesha',
-    staffName: 'Engr. Ayesha Siddiqui (Partial Data — Blank Test)',
-    designation: 'Junior Structural Engineer • Lahore Office',
-    pec: 'PEC: Civil / 54892',
-    templateId: 'world_bank',
-    status: 'Missing Fields Kept Blank ("")',
-    data: extractIntoTemplate('world_bank', RAW_SAMPLE_PARTIAL_CV)
-  },
-  {
-    id: 'staff_kamran',
-    staffName: 'Engr. Kamran Tariq Mahmood',
-    designation: 'Principal Engineer • Geotechnical & Tunnels',
-    pec: 'PEC: Civil / 26410',
-    templateId: 'adb_short',
-    status: 'ADB TECH-6 Ready',
-    data: SAMPLE_ADB_SCHEMA_DATA
-  },
-  {
-    id: 'staff_blank',
-    staffName: 'New Candidate (100% Blank Sheet)',
-    designation: 'Unassigned Role • Empty Template',
-    pec: 'PEC: Not Entered',
-    templateId: 'nespak_standard',
-    status: '100% Blank State',
-    data: blankFromSchema(STANDARD_SCHEMA)
-  }
-];
-
 const API_ENDPOINTS = [
   {
     id: 'extract',
@@ -145,7 +102,7 @@ const GALLERY = [
   { id: 'g_cmp', templateId: 'nespak_standard', layout: 'compact', category: 'modern', name: 'Compact Executive Summary', desc: 'One-page dense summary for quick submissions.', thumb: 'cmp' },
   { id: 'g_cus', templateId: 'custom_builder', layout: 'classic', category: 'custom', name: 'Custom Dynamic Builder', desc: 'Build your own blocks from scratch.', thumb: 'blocks' }
 ];
-export { GALLERY, TEMPLATE_CATALOG, STAFF_CV_BANK, API_ENDPOINTS };
+export { GALLERY, TEMPLATE_CATALOG, API_ENDPOINTS };
 
 // Short names for dropdowns, filters and charts (single source of truth).
 export const TEMPLATE_LABELS = { world_bank: 'World Bank', adb_short: 'ADB / Donor', nespak_standard: 'NESPAK Standard', custom_builder: 'Custom' };
