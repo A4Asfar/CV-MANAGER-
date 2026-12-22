@@ -3,9 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=22.5" },
   "scripts": {
     "start": "node src/server.js",
-    "sample": "node scripts/make-sample.js"
+    "test": "node scripts/test-all.mjs && node scripts/test-modern.mjs && node scripts/test-template.mjs"
   },
   "dependencies": {
     "cors": "^2.8.6",
