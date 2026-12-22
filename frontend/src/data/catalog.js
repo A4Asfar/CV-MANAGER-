@@ -69,30 +69,6 @@ const TEMPLATE_CATALOG = {
   }
 };
 
-const API_ENDPOINTS = [
-  {
-    id: 'extract',
-    method: 'POST',
-    path: '/api/cv/extract',
-    summary: 'Parse raw .docx/.pdf text into active template JSON; missing keys stay ""',
-    latency: '142 ms'
-  },
-  {
-    id: 'generate_docx',
-    method: 'POST',
-    path: '/api/cv/generate-docx',
-    summary: 'Inject locked template JSON into NESPAK master .docx via docxtemplater',
-    latency: '98 ms'
-  },
-  {
-    id: 'templates',
-    method: 'GET',
-    path: '/api/templates',
-    summary: 'Fetch locked headings, table columns, and certification clauses',
-    latency: '18 ms'
-  }
-];
-
 const GALLERY = [
   { id: 'g_wb', templateId: 'world_bank', layout: 'classic', category: 'official', name: 'World Bank (NESPAK Master)', desc: 'Official 21-page NESPAK World Bank CV.', thumb: 'doc' },
   { id: 'g_adb', templateId: 'adb_short', layout: 'classic', category: 'official', name: 'ADB / Donor FORM TECH-6', desc: 'Numbered donor form with adequacy matrix.', thumb: 'form' },
@@ -102,7 +78,7 @@ const GALLERY = [
   { id: 'g_cmp', templateId: 'nespak_standard', layout: 'compact', category: 'modern', name: 'Compact Executive Summary', desc: 'One-page dense summary for quick submissions.', thumb: 'cmp' },
   { id: 'g_cus', templateId: 'custom_builder', layout: 'classic', category: 'custom', name: 'Custom Dynamic Builder', desc: 'Build your own blocks from scratch.', thumb: 'blocks' }
 ];
-export { GALLERY, TEMPLATE_CATALOG, API_ENDPOINTS };
+export { GALLERY, TEMPLATE_CATALOG };
 
 // Short names for dropdowns, filters and charts (single source of truth).
 export const TEMPLATE_LABELS = { world_bank: 'World Bank', adb_short: 'ADB / Donor', nespak_standard: 'NESPAK Standard', custom_builder: 'Custom' };

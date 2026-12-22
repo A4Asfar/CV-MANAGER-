@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { FileText, Edit3, CheckCircle2, AlertCircle, Sparkles, Layers, BarChart3, User, GraduationCap, Briefcase, Award, Code, X, Eye, FileCheck2, Server, LayoutGrid, Play, ZoomIn, ZoomOut, Check, Copy, ShieldCheck, Activity, FolderOpen } from 'lucide-react';
+import { FileText, Edit3, CheckCircle2, AlertCircle, Sparkles, Layers, BarChart3, User, GraduationCap, Briefcase, Award, Code, X, Eye, FileCheck2, LayoutGrid, ZoomIn, ZoomOut, FolderOpen } from 'lucide-react';
 import { createBlankWorldBankData } from './data/schemas.js';
 import { SAMPLE_WORLD_BANK_FULL_DATA, RAW_SAMPLE_PARTIAL_CV } from './data/samples.js';
 import { CvMeta } from './components/CvMeta.jsx';
@@ -11,7 +11,7 @@ import { missingFields } from './lib/completeness.js';
 import { TemplateRegistry } from './components/TemplateRegistry.jsx';
 import { StaffBank } from './components/StaffBank.jsx';
 import { AppHeader } from './components/AppHeader.jsx';
-import { TEMPLATE_CATALOG, API_ENDPOINTS } from './data/catalog.js';
+import { TEMPLATE_CATALOG } from './data/catalog.js';
 import { createBlankBuilderData } from './lib/builder.js';
 import { CustomBuilderEditor } from './components/CustomBuilderEditor.jsx';
 import { CustomBuilderPreview } from './components/CustomBuilderPreview.jsx';
@@ -40,16 +40,16 @@ export default function App({ user, onLogout }) {
   const [conflict, setConflict] = useState(null);
   const [meta, setMeta] = useState({ status: 'draft', tags: [], staffId: null });
   const [staffList, setStaffList] = useState([]);
-  const [activeView, setActiveView] = useState('studio');
+  const [activeView, setActiveView] = useState('templates');
   const [selectedTemplate, setSelectedTemplate] = useState('world_bank');
   const [layout, setLayout] = useState('classic');
 
   // COMPLETELY SEPARATE STATE PER TEMPLATE
-  const [wbData, setWbData] = useState(SAMPLE_WORLD_BANK_FULL_DATA);
+  const [wbData, setWbData] = useState(createBlankWorldBankData);
   const [adbData, setAdbData] = useState(blankFromSchema(SCHEMAS.adb_short));
   const [customData, setCustomData] = useState(blankFromSchema(SCHEMAS.nespak_standard));
   const [builderData, setBuilderData] = useState(createBlankBuilderData());
-  const [master, setMaster] = useState(SAMPLE_WORLD_BANK_FULL_DATA);
+  const [master, setMaster] = useState(createBlankWorldBankData);
 
   const [activeTab, setActiveTab] = useState('sec1');
   const [previewZoom, setPreviewZoom] = useState(100);
@@ -57,18 +57,6 @@ export default function App({ user, onLogout }) {
   const [rawInputText, setRawInputText] = useState(RAW_SAMPLE_PARTIAL_CV);
   const [toastMessage, setToastMessage] = useState(null);
   const [mobileView, setMobileView] = useState('split');
-
-  // Backend & API Monitor interactive state
-  const [selectedEndpoint, setSelectedEndpoint] = useState('extract');
-  const [copiedPayload, setCopiedPayload] = useState(false);
-  const [apiSimulationLog, setApiSimulationLog] = useState({
-    status: '200 OK',
-    endpoint: 'POST /api/cv/extract',
-    timestamp: '10:49:12 PKT',
-    duration: '138 ms',
-    blankFieldsPreserved: 1,
-    message: 'All 16 NESPAK World Bank headings validated. Unmapped fields strictly preserved as "".'
-  });
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -156,13 +144,17 @@ export default function App({ user, onLogout }) {
     );
   };
 
-  // Start a fresh World Bank CV for a directory entry: blank (never seeded from the sample master), pre-filled with their details, linked to them.
-  const handleNewCvForStaff = (p) => {
-    setSelectedTemplate('world_bank'); setLayout('classic'); setActiveTab('sec1');
-    setWbData({ ...createBlankWorldBankData(), nameOfPerson: p.name, positionInFirm: p.designation, pecRegistration: p.pec });
-    setCvId(null); setCvRev(null); setMeta({ status: 'draft', tags: [], staffId: p.id });
-    setActiveView('studio');
-    showToast(`New CV for ${p.name}. Fill in the rest, then save to the library.`);
+  // New CV from a gallery template: always blank (never seeded from the master/sample), optionally for a staff member.
+  const [forStaff, setForStaff] = useState(null); // staff member chosen in the directory before picking a template
+  const startNewCv = (templateId, newLayout = 'classic', p = forStaff) => {
+    setSelectedTemplate(templateId); setLayout(newLayout); setActiveTab('sec1');
+    if (templateId === 'world_bank') setWbData({ ...createBlankWorldBankData(), ...(p && { nameOfPerson: p.name, positionInFirm: p.designation, pecRegistration: p.pec }) });
+    else if (templateId === 'adb_short') setAdbData({ ...blankFromSchema(SCHEMAS.adb_short), ...(p && { expertName: p.name }) });
+    else if (templateId === 'custom_builder') setBuilderData(createBlankBuilderData());
+    else setCustomData({ ...blankFromSchema(SCHEMAS.nespak_standard), ...(p && { candidateName: p.name }) });
+    setCvId(null); setCvRev(null); setMeta({ status: 'draft', tags: [], staffId: p?.id ?? null });
+    setForStaff(null); setActiveView('studio');
+    showToast(p ? `New ${TEMPLATE_CATALOG[templateId].badge} CV for ${p.name}.` : `New ${TEMPLATE_CATALOG[templateId].badge} CV. Fill in the form; the preview updates as you type.`);
   };
 
   // Compute active template's filled vs blank field stats
@@ -314,42 +306,6 @@ export default function App({ user, onLogout }) {
     }
   };
 
-  const handleSimulateApiCall = (ep) => {
-    const now = new Date();
-    const timeStr = now.toTimeString().split(' ')[0] + ' PKT';
-    setSelectedEndpoint(ep.id);
-    setApiSimulationLog({
-      status: '200 OK',
-      endpoint: `${ep.method} ${ep.path}`,
-      timestamp: timeStr,
-      duration: ep.latency,
-      blankFieldsPreserved: fieldStats.blank,
-      message:
-        ep.id === 'generate_docx'
-          ? `Generated NESPAK_${selectedTemplate}_Output.docx with ${fieldStats.filled} populated fields and ${fieldStats.blank} blank cells.`
-          : ep.id === 'extract'
-          ? `Parsed input into "${TEMPLATE_CATALOG[selectedTemplate].badge}" schema. Preserved ${fieldStats.blank} missing fields as "".`
-          : `Returned ${Object.keys(TEMPLATE_CATALOG).length} locked corporate/donor template schemas.`
-    });
-    showToast(`Simulated ${ep.method} ${ep.path} — 200 OK`);
-  };
-
-  const handleCopyPayload = () => {
-    const text = JSON.stringify(
-      {
-        templateId: selectedTemplate,
-        strictBlankMode: true,
-        data: activeTemplateData
-      },
-      null,
-      2
-    );
-    navigator.clipboard?.writeText(text);
-    setCopiedPayload(true);
-    setTimeout(() => setCopiedPayload(false), 2000);
-    showToast('JSON payload copied to clipboard.');
-  };
-
   const templateTabs = useMemo(() => {
     if (SCHEMAS[selectedTemplate]) return SCHEMAS[selectedTemplate].groups.map((g) => ({ id: g.id, label: g.label, icon: ICONS[g.icon] }));
     if (selectedTemplate === 'custom_builder') return [{ id: 'sec1', label: 'Document Blocks', icon: Layers }];
@@ -366,12 +322,11 @@ export default function App({ user, onLogout }) {
   }, [selectedTemplate]);
 
   const navItems = [
-    { id: 'studio', label: 'CV Studio', sub: 'Editor & Live A4', icon: Edit3 },
-    { id: 'dashboard', label: 'Dashboard', sub: 'Library Overview', icon: BarChart3 },
-    { id: 'templates', label: 'Template Registry', sub: 'Locked Formats', icon: LayoutGrid },
-    { id: 'bank', label: 'Staff CV Bank', sub: 'Saved Profiles', icon: FolderOpen },
-    { id: 'backend', label: 'Backend & API', sub: 'Node + JSON Engine', icon: Server, adminOnly: true }
-  ].filter((n) => !n.adminOnly || user.role === 'admin');
+    { id: 'templates', label: 'New CV', sub: 'Choose a template', icon: LayoutGrid },
+    { id: 'studio', label: 'CV Studio', sub: 'Fill in, preview, print', icon: Edit3 },
+    { id: 'bank', label: 'Library', sub: 'Staff & saved CVs', icon: FolderOpen },
+    { id: 'dashboard', label: 'Dashboard', sub: 'Overview', icon: BarChart3 }
+  ];
 
   return (
     <div className="min-h-screen bg-emerald-50/40 text-emerald-950 flex flex-col font-sans">
@@ -577,174 +532,13 @@ export default function App({ user, onLogout }) {
           </main>
         )}
 
-        {/* ===================================================================
-            SCREEN 2: TEMPLATE REGISTRY
-        =================================================================== */}
         {activeView === 'dashboard' && <Dashboard refreshKey={libKey} onOpen={handleOpenSaved} />}
         {activeView === 'templates' && (
-          <TemplateRegistry selectedTemplate={selectedTemplate} layout={layout} onSelect={handleSelectTemplate} />
+          <TemplateRegistry forStaff={forStaff} onClearStaff={() => setForStaff(null)} onSelect={startNewCv} />
         )}
 
-        {/* ===================================================================
-            SCREEN 3: STAFF CV BANK
-        =================================================================== */}
         {activeView === 'bank' && (
-          <StaffBank onChanged={() => setLibKey((k) => k + 1)} canEdit={canEdit} isAdmin={user.role === 'admin'} libKey={libKey} onOpenSaved={handleOpenSaved} onNewCvForStaff={handleNewCvForStaff} />
-        )}
-
-        {/* ===================================================================
-            SCREEN 4: BACKEND & API MONITOR (100% GREEN & WHITE UI)
-        =================================================================== */}
-        {activeView === 'backend' && user.role === 'admin' && (
-          <main className="flex-1 overflow-y-auto p-6 max-w-6xl mx-auto w-full space-y-6">
-            <div className="bg-white border border-emerald-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-300 flex items-center justify-center text-emerald-700">
-                  <Server className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-bold text-emerald-950">
-                    Node.js / Express Backend & Document Engine Monitor
-                  </h2>
-                  <p className="text-xs text-emerald-800/80">
-                    Local Intranet Architecture • React Static Build + Express REST API + docxtemplater
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-300 px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-900">
-                <Activity className="w-4 h-4 text-emerald-700" />
-                <span>Status: 200 OK • Intranet Offline-Ready</span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-5 space-y-4">
-                <div className="bg-white border border-emerald-200 rounded-2xl p-4 space-y-3 shadow-2xs">
-                  <h3 className="text-sm font-bold text-emerald-950 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-emerald-700" />
-                    REST API Endpoints
-                  </h3>
-
-                  <div className="space-y-2.5">
-                    {API_ENDPOINTS.map((ep) => {
-                      const isSel = selectedEndpoint === ep.id;
-                      return (
-                        <div
-                          key={ep.id}
-                          onClick={() => setSelectedEndpoint(ep.id)}
-                          className={`p-3 rounded-xl border transition cursor-pointer ${
-                            isSel
-                              ? 'bg-emerald-50 border-emerald-600'
-                              : 'bg-white border-emerald-200 hover:bg-emerald-50/40'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-bold bg-emerald-700 text-white px-2 py-0.5 rounded">
-                                {ep.method}
-                              </span>
-                              <code className="text-xs font-mono font-bold text-emerald-950">
-                                {ep.path}
-                              </code>
-                            </div>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleSimulateApiCall(ep);
-                              }}
-                              className="inline-flex items-center gap-1 bg-white hover:bg-emerald-700 hover:text-white text-emerald-800 border border-emerald-300 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer"
-                            >
-                              <Play className="w-3 h-3" />
-                              Test API
-                            </button>
-                          </div>
-                          <p className="text-xs text-emerald-900/80 mt-1.5">{ep.summary}</p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="bg-white border-2 border-emerald-300 rounded-2xl p-4 space-y-2.5 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-emerald-950">
-                      Latest Mock API Response Log
-                    </span>
-                    <span className="text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 px-2.5 py-0.5 rounded-full">
-                      {apiSimulationLog.status} • {apiSimulationLog.duration}
-                    </span>
-                  </div>
-                  <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 text-xs space-y-1 text-emerald-950">
-                    <div>
-                      <span className="font-bold">Endpoint:</span>{' '}
-                      <code className="font-mono">{apiSimulationLog.endpoint}</code>
-                    </div>
-                    <div>
-                      <span className="font-bold">Timestamp:</span> {apiSimulationLog.timestamp}
-                    </div>
-                    <div>
-                      <span className="font-bold">Blank Fields Preserved:</span>{' '}
-                      {apiSimulationLog.blankFieldsPreserved} empty keys (
-                      <code className="font-mono">""</code>)
-                    </div>
-                    <p className="pt-1 text-emerald-900 font-medium">
-                      {apiSimulationLog.message}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="lg:col-span-7 bg-white border border-emerald-200 rounded-2xl p-4 flex flex-col justify-between shadow-2xs">
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-emerald-100">
-                    <div>
-                      <h3 className="text-sm font-bold text-emerald-950">
-                        Live Template JSON Payload Inspector
-                      </h3>
-                      <p className="text-xs text-emerald-800/80">
-                        Active Schema: <strong>{TEMPLATE_CATALOG[selectedTemplate].name}</strong>
-                      </p>
-                    </div>
-
-                    <button
-                      onClick={handleCopyPayload}
-                      className="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer"
-                    >
-                      {copiedPayload ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-700" />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5 text-emerald-700" />
-                          <span>Copy JSON</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  <pre className="mt-3 bg-emerald-50/60 border border-emerald-200 rounded-xl p-4 text-xs font-mono text-emerald-950 overflow-auto max-h-[420px] leading-relaxed">
-                    {JSON.stringify(
-                      {
-                        endpoint:
-                          API_ENDPOINTS.find((e) => e.id === selectedEndpoint)?.path ||
-                          '/api/cv/extract',
-                        templateId: selectedTemplate,
-                        lockedHeadingsCount:
-                          TEMPLATE_CATALOG[selectedTemplate].lockedHeadingsCount,
-                        strictBlankFieldRule: true,
-                        stats: fieldStats,
-                        bodyData: activeTemplateData
-                      },
-                      null,
-                      2
-                    )}
-                  </pre>
-                </div>
-              </div>
-            </div>
-          </main>
+          <StaffBank onChanged={() => setLibKey((k) => k + 1)} canEdit={canEdit} isAdmin={user.role === 'admin'} libKey={libKey} onOpenSaved={handleOpenSaved} onNewCvForStaff={(p) => { setForStaff(p); setActiveView('templates'); }} />
         )}
       </div>
 

@@ -1,0 +1,37 @@
+import { test, expect } from '@playwright/test';
+import { PDFParse } from 'pdf-parse';
+import { signIn } from './helpers.js';
+
+const pdfText = async (page) => {
+  await page.locator('#printable-cv-document').waitFor();
+  await page.emulateMedia({ media: 'print' });
+  const buf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+  await page.emulateMedia({ media: 'screen' });
+  const p = new PDFParse({ data: new Uint8Array(buf) });
+  try { return await p.getText(); } finally { await p.destroy?.(); }
+};
+
+test('the core journey: choose a template, fill in details, print them', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('button', { name: /^New CV/ }).click();
+  await expect(page.getByRole('heading', { name: 'Start a new CV' })).toBeVisible();
+
+  // A modern layout: the blank form opens, typed values show in the preview and on paper.
+  await page.getByText('Modern Two-Column Executive').locator('xpath=ancestor::div[contains(@class,"rounded-2xl")][1]').getByRole('button', { name: 'Use this template' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /^New .* CV/ })).toBeVisible();
+  const name = page.getByLabel('Candidate Name').or(page.locator('input[type=text]').first());
+  await name.first().fill('Engr. Journey Tester');
+  await expect(page.locator('#printable-cv-document')).toContainText('Engr. Journey Tester');
+  const pdf = await pdfText(page);
+  expect(pdf.text).toContain('Engr. Journey Tester');
+  expect(pdf.text).not.toContain('SAMPLE PERSON'); // a new CV never carries sample data
+});
+
+test('switching template keeps the details already entered', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('button', { name: /^New CV/ }).click();
+  await page.getByRole('button', { name: 'Use this template' }).first().click(); // World Bank
+  await page.locator('input[type=text]').nth(1).fill('Carry Over Person'); // Name of Person
+  await page.locator('#template-select').selectOption('adb_short');
+  await expect(page.locator('#printable-cv-document')).toContainText('Carry Over Person');
+});

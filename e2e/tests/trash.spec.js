@@ -9,7 +9,7 @@ test('delete goes to the trash: undo, restore, and delete forever', async ({ pag
   await save(page);
   await expect(page.getByText('Saved to library')).toBeVisible();
 
-  await page.getByRole('button', { name: /Staff CV Bank/ }).click();
+  await page.getByRole('button', { name: /^Library/ }).click();
   await page.getByLabel('Search CVs').fill('TRASH ME');
   const row = page.getByRole('button', { name: 'Open' });
   await expect(row).toHaveCount(1);

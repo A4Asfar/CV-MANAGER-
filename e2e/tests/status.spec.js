@@ -20,7 +20,7 @@ test('tags and status: set, filter, approve, and editing an approved CV sends it
   await expect(page.getByLabel('CV status')).toHaveValue('approved');
 
   // Library filters.
-  await page.getByRole('button', { name: /Staff CV Bank/ }).click();
+  await page.getByRole('button', { name: /^Library/ }).click();
   await page.getByLabel('Filter by status').selectOption('approved');
   await expect(page.getByText('STATUS FLOW CV', { exact: false }).first()).toBeVisible();
   await page.getByLabel('Filter by tag').selectOption({ label: 'bridge-design (1)' });

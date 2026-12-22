@@ -33,7 +33,7 @@ export function AppHeader(p) {
           {canEdit && <button onClick={p.onSave} className={secondary}><Save className="w-3.5 h-3.5" />Save to library</button>}
           <button onClick={p.onExtract} className={secondary}><Sparkles className="w-3.5 h-3.5" />Import CV</button>
           <button onClick={p.onExportJson} title="Download active template as JSON" className={secondary}><Download className="w-3.5 h-3.5" /><span className="hidden lg:inline">JSON</span></button>
-          <button onClick={p.onPrint} className={secondary}><Printer className="w-3.5 h-3.5" /><span className="hidden lg:inline">Print / PDF</span></button>
+          <button onClick={p.onPrint} title="Print or save as PDF" className={primary}><Printer className="w-3.5 h-3.5" />Print / PDF</button>
           <button onClick={p.onDownloadDocx} title="Generate a Word (.docx) file" className={primary}><FileText className="w-3.5 h-3.5" />Download .docx</button>
           <span className="w-px h-6 bg-slate-200 mx-1" />
           <button onClick={p.onOpenAdmin} title="Account & administration" className={ghost}><User className="w-3.5 h-3.5" />{user.username}<span className="text-slate-400">· {user.role}</span></button>

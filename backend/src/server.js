@@ -5,7 +5,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import multer from 'multer';
 import { generateDocx } from './generators/docxGenerator.js';
 import { extractCv, SUPPORTED } from './parsers/cvParser.js';

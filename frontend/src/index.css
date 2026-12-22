@@ -8,28 +8,23 @@
 body { background: #f8fafc; -webkit-font-smoothing: antialiased; }
 :focus-visible { outline: 2px solid rgb(5 150 105 / .5); outline-offset: 1px; }
 
-/* Print: only the CV document */
+/* Print: only the CV, on A4 pages. A clean copy is mounted as #print-root by lib/print.js. */
+#print-root { display: none; }
 @media print {
-  body * {
-    visibility: hidden;
+  @page { size: A4; margin: 14mm 16mm; }
+  html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+  #root, .no-print { display: none !important; }
+  #print-root { display: block !important; }
+  #print-root .print-doc {
+    display: block !important; width: 100% !important; max-width: none !important; min-height: 0 !important;
+    margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; transform: none !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
-  #printable-cv-document, #printable-cv-document * {
-    visibility: visible;
-  }
-  #printable-cv-document {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    transform: scale(1) !important;
-    margin: 0 !important;
-    padding: 12mm 14mm !important;
-    box-shadow: none !important;
-    border: none !important;
-  }
-  .no-print {
-    display: none !important;
-  }
+  /* Keep table rows, list items and headings from splitting awkwardly across pages. */
+  #print-root tr, #print-root li, #print-root img { break-inside: avoid; }
+  #print-root h1, #print-root h2, #print-root h3, #print-root h4 { break-after: avoid; }
+  #print-root thead { display: table-header-group; }
+  #print-root p { orphans: 3; widows: 3; }
 }
 .cv-serif {
   font-family: "Times New Roman", Times, Georgia, serif;
@@ -82,7 +77,7 @@ body { background: #f8fafc; -webkit-font-smoothing: antialiased; }
 .dark { --color-emerald-700: #059669; --color-emerald-800: #047857; --color-emerald-600: #10b981; }
 .dark body { background: #020617; }
 .dark input, .dark select, .dark textarea { background-color: #0f172a; color: #e2e8f0; }
-.dark #printable-cv-document, .dark .paper {
+.dark #printable-cv-document, .dark #print-root, .dark .paper {
   color-scheme: light;
   --color-white: #fff; --color-black: #000;
   --color-emerald-50:#ecfdf5;--color-emerald-100:#d1fae5;--color-emerald-200:#a7f3d0;--color-emerald-300:#6ee7b7;--color-emerald-400:#34d399;--color-emerald-500:#10b981;--color-emerald-600:#059669;--color-emerald-700:#047857;--color-emerald-800:#065f46;--color-emerald-900:#064e3b;--color-emerald-950:#022c22;

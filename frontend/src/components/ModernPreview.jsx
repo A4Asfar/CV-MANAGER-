@@ -21,7 +21,7 @@ export function ModernPreview({ layout, data: d }) {
   const name = d.candidateName || <Blank />;
   if (layout === 'two_col')
     return (
-      <div className="flex -mx-[16mm] -my-[14mm] flex-1 min-h-[297mm]">
+      <div className="flex -mx-[16mm] -my-[14mm] flex-1 min-h-[297mm] print:m-0 print:min-h-0"> {/* bleeds to the sheet edge on screen; inside the page margins on paper */}
         <aside className="w-[34%] bg-emerald-800 text-white px-5 py-8 text-[10pt] space-y-4">
           <div><div className="text-lg font-bold leading-tight">{name}</div><div className="text-emerald-100">{d.nominatedRole}</div></div>
           <div className="space-y-1">{meta(d).map(([l, v]) => <div key={l}><div className="text-[8.5pt] uppercase text-emerald-200">{l}</div>{v}</div>)}</div>

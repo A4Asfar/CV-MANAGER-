@@ -9,7 +9,7 @@ test('library: search, history, and conflict protection', async ({ browser }) =>
   await expect(A.getByText('Saved to library')).toBeVisible();
 
   const B = await mk();
-  await B.getByRole('button', { name: /Staff CV Bank/ }).click();
+  await B.getByRole('button', { name: /^Library/ }).click();
   await B.getByLabel('Search CVs').fill('LIBRARY UNIQUE MARKER');
   await expect(B.getByRole('button', { name: 'Open' })).toHaveCount(1);
   await B.getByLabel('Search CVs').fill('zzz-no-such-cv');
@@ -29,7 +29,7 @@ test('library: search, history, and conflict protection', async ({ browser }) =>
   await dialog.getByRole('button', { name: 'Save as copy' }).click();
   await expect(B.getByText('Saved as a new copy.')).toBeVisible();
 
-  await B.getByRole('button', { name: /Staff CV Bank/ }).click();
+  await B.getByRole('button', { name: /^Library/ }).click();
   await B.getByLabel('Search CVs').fill('');
   await B.getByRole('button', { name: 'History' }).first().click();
   await expect(B.getByRole('dialog', { name: 'Version history' })).toContainText('Latest');

@@ -3,7 +3,7 @@ import { signIn, save } from './helpers.js';
 
 test('staff directory: add, start a linked CV, filter the library by staff, remove', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: /Staff CV Bank/ }).click();
+  await page.getByRole('button', { name: /^Library/ }).click();
   await expect(page.getByText('No staff yet.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Add staff' }).click();
@@ -22,7 +22,9 @@ test('staff directory: add, start a linked CV, filter the library by staff, remo
   await page.getByRole('button', { name: 'Cancel' }).click();
 
   // New CV: pre-filled, blank elsewhere (no sample data leaking in), linked to the person.
-  await page.getByRole('button', { name: 'New CV' }).click();
+  await page.getByRole('button', { name: 'New CV', exact: true }).click();
+  await expect(page.getByText('Creating a CV for')).toContainText('Engr. Ayesha Khan');
+  await page.getByRole('button', { name: 'Use this template' }).first().click();
   await expect(page.locator('input[value="Engr. Ayesha Khan"]')).toBeVisible();
   await expect(page.locator('input[value="Civil/54892"]')).toBeVisible();
   await expect(page.locator('input[value="Sample Engineering Consultants (Pvt.) Ltd."]')).toHaveCount(0);
@@ -31,7 +33,7 @@ test('staff directory: add, start a linked CV, filter the library by staff, remo
   await expect(page.getByText('Saved to library')).toBeVisible();
 
   // Directory shows 1 CV; "View CVs" filters the library to it.
-  await page.getByRole('button', { name: /Staff CV Bank/ }).click();
+  await page.getByRole('button', { name: /^Library/ }).click();
   await expect(page.getByText('1 CV', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'View CVs' }).click();
   await expect(page.getByLabel('Filter by staff')).not.toHaveValue('');
