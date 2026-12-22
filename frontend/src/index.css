@@ -1,1 +1,32 @@
 @import "tailwindcss";
+
+:root { color-scheme: light; }
+body { background: #f8fafc; -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid rgb(5 150 105 / .5); outline-offset: 1px; }
+
+/* Print: only the CV document */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-cv-document, #printable-cv-document * {
+    visibility: visible;
+  }
+  #printable-cv-document {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    transform: scale(1) !important;
+    margin: 0 !important;
+    padding: 12mm 14mm !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+.cv-serif {
+  font-family: "Times New Roman", Times, Georgia, serif;
+}

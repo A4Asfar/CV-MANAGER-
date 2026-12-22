@@ -24,3 +24,14 @@ cd ../backend && npm install && npm start        # API + UI on http://localhost:
 
 ## API
 `GET /api/health`, `POST /api/cv/extract` (multipart `file` + `templateId` = world_bank | adb_tech6 | nespak_standard | custom_dynamic; returns `data` + `missingFields`), `POST /api/cv/generate-docx` (`{templateId, data, layout?}`), plus `/api/auth/*`, `/api/users`, `/api/cvs`, `/api/audit`. Legacy `.doc` must be saved as `.docx` first.
+
+## Security notes
+- Same-origin only by default; set `CORS_ORIGIN` for a separate UI host. Behind a reverse proxy set `TRUST_PROXY=1`.
+- helmet headers + API rate limit (300/min) + login throttle (5 fails / 15 min). HSTS is off on purpose: the intranet server speaks plain HTTP. Put it behind HTTPS if your network allows.
+- Passwords: scrypt, min 10 chars. Sessions: signed HttpOnly SameSite=Strict cookie, 8 h.
+
+## Docker
+```
+docker build -t nespak-cv .
+docker run -d -p 3001:3001 -v cvdata:/data -e ADMIN_PASSWORD=change-me nespak-cv
+```

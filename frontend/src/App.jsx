@@ -37,6 +37,7 @@ FileText,
 } from 'lucide-react';
 import { createBlankWorldBankData, createBlankADBData, createBlankCustomData } from './data/schemas.js';
 import { SAMPLE_WORLD_BANK_FULL_DATA, RAW_SAMPLE_PARTIAL_CV } from './data/samples.js';
+import { AppHeader } from './components/AppHeader.jsx';
 import { GALLERY, TEMPLATE_CATALOG, STAFF_CV_BANK, API_ENDPOINTS } from './data/catalog.js';
 import { createBlankBuilderData } from './lib/builder.js';
 import { CustomBuilderEditor } from './components/CustomBuilderEditor.jsx';
@@ -361,206 +362,16 @@ export default function App({ user, onLogout }) {
 
   return (
     <div className="min-h-screen bg-emerald-50/40 text-emerald-950 flex flex-col font-sans">
-      <style>{`
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          #printable-cv-document, #printable-cv-document * {
-            visibility: visible;
-          }
-          #printable-cv-document {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            transform: scale(1) !important;
-            margin: 0 !important;
-            padding: 12mm 14mm !important;
-            box-shadow: none !important;
-            border: none !important;
-          }
-          .no-print {
-            display: none !important;
-          }
-        }
-        .cv-serif {
-          font-family: "Times New Roman", Times, Georgia, serif;
-        }
-      `}</style>
 
-      {/* =====================================================================
-          TOP HEADER BAR (100% CRISP WHITE & EMERALD GREEN)
-      ===================================================================== */}
-      <header className="no-print bg-white border-b border-emerald-200 sticky top-0 z-30 shadow-2xs">
-        <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-          {/* Brand Logo & Status */}
-          <div className="flex items-center gap-3">
-            <div className="bg-emerald-700 text-white font-serif font-bold px-3 py-1.5 rounded-lg border border-emerald-800 tracking-widest text-sm shadow-2xs">
-              NESPAK
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="font-bold text-base sm:text-lg tracking-tight text-emerald-950">
-                  NESPAK CV Engine
-                </h1>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full">
-                  <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
-                  100% Template Headings Locked
-                </span>
-              </div>
-              <p className="text-xs text-emerald-700/80 hidden sm:block">
-                Complete 21-Page World Bank Schema • Dynamic Body & Blank-Field Preservation
-              </p>
-            </div>
-          </div>
-
-          {/* Center: Quick Template Switcher */}
-          <div className="flex items-center gap-2 bg-emerald-50/80 px-3 py-1.5 rounded-xl border border-emerald-200">
-            <Layers className="w-4 h-4 text-emerald-700 shrink-0" />
-            <label
-              htmlFor="template-select"
-              className="text-xs font-semibold text-emerald-900 whitespace-nowrap"
-            >
-              Active Template:
-            </label>
-            <select
-              id="template-select"
-              value={selectedTemplate}
-              onChange={(e) => handleSelectTemplate(e.target.value)}
-              className="bg-white text-emerald-950 text-xs sm:text-sm font-semibold rounded-lg px-2.5 py-1 border border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-600/25 cursor-pointer"
-            >
-              <option value="world_bank">1. World Bank Format (Full 16-Heading Schema)</option>
-              <option value="adb_short">2. ADB / Donor Standard (FORM TECH-6)</option>
-              <option value="custom_builder">4. Custom Dynamic Template Builder</option>
-              <option value="nespak_standard">3. NESPAK Standard Proposal CV</option>
-            </select>
-          </div>
-
-          {/* Right: Global Actions */}
-          <div className="flex items-center gap-2 flex-wrap">
-            {canEdit && (
-              <button onClick={handleSaveLibrary} className="text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg border border-emerald-400 bg-white text-emerald-900 hover:bg-emerald-50 cursor-pointer">Save to Library</button>
-            )}
-            <button onClick={() => setAdminOpen(true)} title="Account & administration" className="text-xs font-semibold px-2.5 py-2 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-900 cursor-pointer">{user.username} · {user.role}</button>
-            <button onClick={onLogout} className="text-xs font-semibold px-2.5 py-2 rounded-lg border border-emerald-300 text-emerald-900 hover:bg-emerald-50 cursor-pointer">Sign out</button>
-            <button
-              onClick={() => setIsExtractorOpen(true)}
-              className="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg transition shadow-2xs cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Extract Raw CV</span>
-            </button>
-
-            <button
-              onClick={handleExportJSON}
-              title="Download active template JSON"
-              className="flex items-center gap-1.5 bg-white hover:bg-emerald-50 text-emerald-900 text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg border border-emerald-300 transition cursor-pointer"
-            >
-              <Download className="w-4 h-4 text-emerald-700" />
-              <span className="hidden md:inline">Export JSON</span>
-            </button>
-
-            <button
-              onClick={handleDownloadDocx}
-              title="Generate a Word (.docx) file on the server"
-              className="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer"
-            >
-              <FileText className="w-4 h-4" />
-              <span>Download .docx</span>
-            </button>
-
-            <button
-              onClick={() => {
-                if (activeView !== 'studio') setActiveView('studio');
-                setTimeout(() => window.print(), 100);
-              }}
-              className="flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg border border-emerald-400 transition cursor-pointer"
-            >
-              <Printer className="w-4 h-4 text-emerald-800" />
-              <span>Print / PDF</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Sub-Status & Demo Preset Strip */}
-        <div className="bg-emerald-50 border-t border-emerald-200 px-4 py-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-900">
-                <Lock className="w-3.5 h-3.5 text-emerald-700" />
-                {TEMPLATE_CATALOG[selectedTemplate].badge}
-              </span>
-              <span className="inline-flex items-center gap-1.5 font-semibold bg-white text-emerald-900 px-2.5 py-0.5 rounded-full border border-emerald-300">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
-                Populated: {fieldStats.filled}/{fieldStats.total} • Blank Kept: {fieldStats.blank}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <button
-                onClick={() => { carryOver(selectedTemplate, selectedTemplate); showToast('Master Profile applied to blank fields only.'); }}
-                title="Fill this template's blank fields from the shared Master Profile"
-                className="inline-flex items-center gap-1 bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 px-2.5 py-1 rounded-md transition cursor-pointer font-semibold"
-              >
-                <Database className="w-3 h-3 text-emerald-700" />
-                Apply Master
-              </button>
-              <label className="inline-flex items-center gap-1 bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 px-2.5 py-1 rounded-md transition cursor-pointer font-semibold">
-                <FolderOpen className="w-3 h-3 text-emerald-700" />
-                Import JSON
-                <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { handleImportJSON(e.target.files[0]); e.target.value = ''; }} />
-              </label>
-              <button
-                onClick={handleClearActiveToBlank}
-                className="inline-flex items-center gap-1 bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 px-2.5 py-1 rounded-md transition cursor-pointer font-semibold"
-              >
-                <Trash2 className="w-3 h-3 text-emerald-700" />
-                Clear to Blank
-              </button>
-
-              <button
-                onClick={handleLoadPartialBlankDemo}
-                className="inline-flex items-center gap-1 bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 px-2.5 py-1 rounded-md transition cursor-pointer font-semibold"
-              >
-                <FileSpreadsheet className="w-3 h-3 text-emerald-700" />
-                Demo Partial CV (Blanks)
-              </button>
-
-              {selectedTemplate !== 'custom_builder' && (
-                <button
-                  onClick={handleLoadActiveSample}
-                  className="inline-flex items-center gap-1 bg-emerald-700 text-white hover:bg-emerald-800 px-2.5 py-1 rounded-md transition cursor-pointer font-semibold"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  {selectedTemplate === 'world_bank' ? 'Load Full Multi-Page CV' : 'Reload Sample'}
-                </button>
-              )}
-
-              {activeView === 'studio' && (
-                <div className="flex lg:hidden bg-white rounded-md p-0.5 border border-emerald-300 ml-1">
-                  <button
-                    onClick={() => setMobileView('editor')}
-                    className={`px-2 py-0.5 rounded text-xs font-semibold ${
-                      mobileView === 'editor' ? 'bg-emerald-700 text-white' : 'text-emerald-800'
-                    }`}
-                  >
-                    Form
-                  </button>
-                  <button
-                    onClick={() => setMobileView('preview')}
-                    className={`px-2 py-0.5 rounded text-xs font-semibold ${
-                      mobileView === 'preview' ? 'bg-emerald-700 text-white' : 'text-emerald-800'
-                    }`}
-                  >
-                    A4
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        user={user} canEdit={canEdit} selectedTemplate={selectedTemplate} badge={TEMPLATE_CATALOG[selectedTemplate].badge}
+        fieldStats={fieldStats} activeView={activeView} mobileView={mobileView} setMobileView={setMobileView}
+        onSelectTemplate={handleSelectTemplate} onSave={handleSaveLibrary} onExtract={() => setIsExtractorOpen(true)}
+        onExportJson={handleExportJSON} onDownloadDocx={handleDownloadDocx} onOpenAdmin={() => setAdminOpen(true)} onLogout={onLogout}
+        onPrint={() => { if (activeView !== 'studio') setActiveView('studio'); setTimeout(() => window.print(), 100); }}
+        onApplyMaster={() => { carryOver(selectedTemplate, selectedTemplate); showToast('Master Profile applied to blank fields only.'); }}
+        onImportJson={handleImportJSON} onClear={handleClearActiveToBlank} onDemoPartial={handleLoadPartialBlankDemo} onLoadSample={handleLoadActiveSample}
+      />
 
       {/* Toast Feedback */}
       {toastMessage && (
