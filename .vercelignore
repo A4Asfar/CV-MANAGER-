@@ -1,0 +1,10 @@
+CV-*.doc
+CV-*.docx
+*.db
+*.key
+.env
+e2e
+**/node_modules
+backend/data
+backend/out
+.git

@@ -1,6 +1,5 @@
 // Uploaded CV (pdf/docx/txt) -> plain text -> template JSON via the shared strict-blank extractors.
 import mammoth from 'mammoth';
-import { PDFParse } from 'pdf-parse';
 import { extractIntoTemplate } from '../../../frontend/src/lib/extract.js';
 import { canonical, missingFields } from '../schemas/templateSchemas.js';
 
@@ -20,6 +19,7 @@ export async function fileToText(file) {
   if (e === '.txt') return file.buffer.toString('utf8');
   if (e === '.docx') return htmlToText((await mammoth.convertToHtml({ buffer: file.buffer })).value);
   if (e === '.pdf') {
+    const { PDFParse } = await import('pdf-parse'); // loaded on demand: it needs browser globals that some hosts lack at start-up
     const parser = new PDFParse({ data: new Uint8Array(file.buffer) });
     try { return (await parser.getText()).text; } finally { await parser.destroy?.(); }
   }
