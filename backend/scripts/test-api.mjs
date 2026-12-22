@@ -125,6 +125,8 @@ try {
   const docx = await call('POST', '/cv/generate-docx', { templateId: 'world_bank', data: { nameOfPerson: 'A B' } }, viewer);
   assert.equal(docx.status, 200); assert.match(docx.res.headers.get('content-type'), /wordprocessingml/);
   assert.equal((await call('POST', '/cv/generate-docx', {}, viewer)).status, 400);
+  const snaps = fs.readdirSync(path.join(dir, 'backups')).filter((f) => f.endsWith('.db'));
+  assert.equal(snaps.length, 1, 'a daily auto-backup is written at start');
   console.log('API tests passed');
   done(0);
 } catch (e) { console.error('API test FAILED:', e.message); done(1); }

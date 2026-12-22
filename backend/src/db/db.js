@@ -46,3 +46,20 @@ export function purgeTrash() {
   return old.length;
 }
 export const purgeCv = (id) => tx(() => { db.prepare('DELETE FROM cv_versions WHERE cv_id = ?').run(id); db.prepare('DELETE FROM cvs WHERE id = ?').run(id); });
+
+// Consistent copy of the live database (safe while the server is running).
+export const snapshotTo = (file) => db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+
+export const BACKUP_DIR = path.join(DATA_DIR, 'backups');
+const BACKUP_KEEP = Math.max(1, Number(process.env.BACKUP_KEEP) || 7);
+// One snapshot per day in data/backups, newest BACKUP_KEEP kept. Returns the new file, or null if today's exists.
+export function autoBackup() {
+  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+  const file = path.join(BACKUP_DIR, `cvmanager-${new Date().toISOString().slice(0, 10)}.db`);
+  const made = !fs.existsSync(file);
+  if (made) snapshotTo(file);
+  const all = fs.readdirSync(BACKUP_DIR).filter((f) => /^cvmanager-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort();
+  for (const f of all.slice(0, -BACKUP_KEEP)) fs.rmSync(path.join(BACKUP_DIR, f), { force: true });
+  if (made) audit('system', 'auto_backup', path.basename(file));
+  return made ? file : null;
+}

@@ -12,7 +12,7 @@ import { extractCv, SUPPORTED } from './parsers/cvParser.js';
 import { TEMPLATE_IDS } from './schemas/templateSchemas.js';
 import { sessionMiddleware, requireRole, ensureAdmin } from './auth/auth.js';
 import { authRouter } from './auth/routes.js';
-import { purgeTrash } from './db/db.js';
+import { purgeTrash, autoBackup } from './db/db.js';
 
 // Known errors carry .status and a safe message; anything else is logged and hidden behind a generic one.
 const fail = (res, e, generic) => {
@@ -35,6 +35,8 @@ app.use(sessionMiddleware);
 ensureAdmin();
 purgeTrash();
 setInterval(purgeTrash, 6 * 3600 * 1000).unref(); // empty the 30-day trash
+autoBackup();
+setInterval(autoBackup, 6 * 3600 * 1000).unref(); // daily snapshot in data/backups (keeps 7)
 app.use('/api', authRouter);
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', templates: TEMPLATE_IDS, uploadTypes: SUPPORTED }));
 app.get('/api/templates', (_req, res) => res.json({ templates: TEMPLATE_IDS }));

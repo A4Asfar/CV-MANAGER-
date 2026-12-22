@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import express from 'express';
 import JSZip from 'jszip';
-import { db, audit, tx, purgeCv, TRASH_DAYS } from '../db/db.js';
+import { db, audit, tx, purgeCv, snapshotTo, TRASH_DAYS } from '../db/db.js';
 import { generateDocx } from '../generators/docxGenerator.js';
 import { missingFields } from '../schemas/templateSchemas.js';
 import { hashPassword, verifyPassword, passwordProblem, setSession, clearSession, requireRole, requireUser, throttled, noteFail, clearFails } from './auth.js';
@@ -153,7 +153,7 @@ authRouter.post('/cvs/:id/versions/:vid/restore', requireRole('editor'), (req, r
 });
 authRouter.get('/admin/backup', requireRole('admin'), (req, res) => {
   const file = path.join(os.tmpdir(), `cvbackup-${Date.now()}.db`);
-  db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+  snapshotTo(file);
   audit(req.user.username, 'backup_downloaded');
   res.download(file, `cvmanager-backup-${new Date().toISOString().slice(0, 10)}.db`, () => fs.rm(file, { force: true }, () => {}));
 });
