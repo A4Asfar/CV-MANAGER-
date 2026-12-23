@@ -100,6 +100,18 @@ export function SavedCvs({ canEdit, isAdmin, refreshKey, onOpen, onChanged, staf
 
   const allOn = useMemo(() => rows?.length && rows.every((r) => picked.has(r.id)), [rows, picked]);
   const toggle = (id) => setPicked((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  // Bulk actions reuse the single-CV endpoints; failures (e.g. an editor trying to approve) are reported, not hidden.
+  const bulk = async (label, call) => {
+    setBusy(true); setNotice(null);
+    const ids = [...picked];
+    const res = await Promise.allSettled(ids.map(call));
+    const failed = res.filter((x) => x.status === 'rejected');
+    setErr(failed.length ? `${label}: ${failed.length} of ${ids.length} failed — ${failed[0].reason?.message || 'error'}` : '');
+    setPicked(new Set(ids.filter((_, i) => res[i].status === 'rejected')));
+    setBusy(false); setReload((n) => n + 1); onChanged?.();
+  };
+  const setStatusAll = (st) => st && bulk('Status change', (id) => api(`/cvs/${id}/meta`, { method: 'PATCH', body: { status: st } }));
+  const trashAll = () => confirm(`Move ${picked.size} CV(s) to the trash? You can restore them within 30 days.`) && bulk('Delete', (id) => api(`/cvs/${id}`, { method: 'DELETE' }));
   const exportZip = async () => {
     setBusy(true);
     try { await downloadFile('/cvs/bulk-docx', { method: 'POST', body: { ids: [...picked] } }, 'NESPAK_CVs.zip'); } catch (e) { setErr(e.message); } finally { setBusy(false); }
@@ -125,7 +137,7 @@ export function SavedCvs({ canEdit, isAdmin, refreshKey, onOpen, onChanged, staf
           {allTags.length > 0 && <select className={field} aria-label="Filter by tag" value={tag} onChange={(e) => setTag(e.target.value)}>
             <option value="">Any tag</option>{allTags.map((t) => <option key={t.name} value={t.name}>{t.name} ({t.count})</option>)}</select>}
           <select className={field} aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="updated">Recently updated</option><option value="name">Name A–Z</option><option value="template">Template</option></select>
+            <option value="updated">Recently updated</option><option value="name">Name A–Z</option><option value="oldest">Oldest first</option><option value="status">Needs review first</option><option value="template">Template</option></select>
         </div>}
       </div>
       {tab === 'trash' && <Trash isAdmin={isAdmin} onChanged={onChanged} refreshKey={refreshKey} />}
@@ -140,7 +152,12 @@ export function SavedCvs({ canEdit, isAdmin, refreshKey, onOpen, onChanged, staf
       {rows && rows.length > 0 && (
         <div className="flex items-center gap-3 text-xs text-slate-600">
           <label className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked={!!allOn} onChange={() => setPicked(allOn ? new Set() : new Set(rows.map((r) => r.id)))} />Select all ({rows.length})</label>
-          {picked.size > 0 && <button disabled={busy} onClick={exportZip} className={`${small} bg-emerald-700 border-emerald-700 text-white inline-flex items-center gap-1`}><Download className="w-3.5 h-3.5" />{busy ? 'Preparing…' : `Export ${picked.size} as .docx (zip)`}</button>}
+          {picked.size > 0 && <button disabled={busy} onClick={exportZip} className={`${small} bg-emerald-700 border-emerald-700 text-white inline-flex items-center gap-1`}><Download className="w-3.5 h-3.5" />{busy ? 'Working…' : `Export ${picked.size} as .docx (zip)`}</button>}
+          {picked.size > 0 && canEdit && <>
+            <select disabled={busy} aria-label="Set status for selected" className={field} value="" onChange={(e) => setStatusAll(e.target.value)}>
+              <option value="">Set status of {picked.size}…</option>{Object.entries(STATUS_META).filter(([id]) => isAdmin || id !== 'approved').map(([id, m]) => <option key={id} value={id}>{m.label}</option>)}</select>
+            <button disabled={busy} onClick={trashAll} className={`${small} border-red-300 text-red-700`}>Delete {picked.size}</button>
+          </>}
         </div>
       )}
       {rows?.length === 0 && <div className="text-xs italic text-slate-500">{q || template || status || tag || staff ? 'No CVs match your search.' : 'Nothing saved yet — use "Save to library" in the editor.'}</div>}

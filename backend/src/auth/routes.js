@@ -72,7 +72,7 @@ export const STATUSES = ['draft', 'review', 'approved'];
 export const cleanTags = (v) => [...new Set((Array.isArray(v) ? v : []).map((t) => String(t).trim().toLowerCase()).filter((t) => /^[\w .\/-]{1,30}$/.test(t)))].slice(0, 10);
 const escLike = (x) => String(x).replace(/[\\%_]/g, (c) => '\\' + c);
 const parseRow = (r) => ({ ...r, tags: JSON.parse(r.tags || '[]') });
-const SORTS = { updated: 'updated_at DESC', name: 'name COLLATE NOCASE ASC', template: 'template_id ASC, name COLLATE NOCASE ASC' };
+const SORTS = { updated: 'updated_at DESC', name: 'name COLLATE NOCASE ASC', template: 'template_id ASC, name COLLATE NOCASE ASC', oldest: 'updated_at ASC', status: "CASE status WHEN 'review' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END, updated_at DESC" };
 // ---- staff directory ----
 const cleanStaff = (b = {}) => ({ name: String(b.name ?? '').trim().slice(0, 100), designation: String(b.designation ?? '').trim().slice(0, 100), pec: String(b.pec ?? '').trim().slice(0, 50), office: String(b.office ?? '').trim().slice(0, 100) });
 authRouter.get('/staff', requireRole('viewer'), (req, res) => {
