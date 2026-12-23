@@ -1,20 +1,15 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { createBlankWorldBankData } from './data/schemas.js';
 import { SAMPLE_WORLD_BANK_FULL_DATA, RAW_SAMPLE_PARTIAL_CV } from './data/samples.js';
 import { CvMeta } from './components/CvMeta.jsx';
 import { ConflictDialog } from './components/ConflictDialog.jsx';
 import { SideNav } from './components/SideNav.jsx';
 import { Studio } from './components/Studio.jsx';
-import { ExtractorModal } from './components/ExtractorModal.jsx';
 import { Toast } from './components/Toast.jsx';
 import { BrandBanner, BrandFooter } from './components/Brand.jsx';
-import { ExtractReview } from './components/ExtractReview.jsx';
-import { Dashboard } from './components/Dashboard.jsx';
-import { CompletenessPanel } from './components/CompletenessPanel.jsx';
 import { useUndo, useDraft, useTheme, useEscape } from './lib/useEditor.js';
 import { missingFields } from './lib/completeness.js';
 import { TemplateRegistry } from './components/TemplateRegistry.jsx';
-import { StaffBank } from './components/StaffBank.jsx';
 import { AppHeader } from './components/AppHeader.jsx';
 import { TEMPLATE_CATALOG } from './data/catalog.js';
 import { createBlankBuilderData } from './lib/builder.js';
@@ -22,9 +17,16 @@ import { extractIntoTemplate } from './lib/extract.js';
 import { downloadDocx } from './lib/api.js';
 import { mapFromMaster, toMaster, mergeBlank } from './lib/master.js';
 import { uploadCv } from './lib/api.js';
-import { AdminPanel } from './components/AdminPanel.jsx';
 import { api } from './lib/api.js';
 import { SCHEMAS, blankFromSchema, countFields, SAMPLE_ADB_SCHEMA_DATA, SAMPLE_STANDARD_DATA, RAW_SAMPLE_ADB } from './data/formSchemas.js';
+
+// Heavy or rarely used screens load on demand, keeping the first page small.
+const ExtractorModal = lazy(() => import('./components/ExtractorModal.jsx').then((m) => ({ default: m.ExtractorModal })));
+const ExtractReview = lazy(() => import('./components/ExtractReview.jsx').then((m) => ({ default: m.ExtractReview })));
+const Dashboard = lazy(() => import('./components/Dashboard.jsx').then((m) => ({ default: m.Dashboard })));
+const CompletenessPanel = lazy(() => import('./components/CompletenessPanel.jsx').then((m) => ({ default: m.CompletenessPanel })));
+const StaffBank = lazy(() => import('./components/StaffBank.jsx').then((m) => ({ default: m.StaffBank })));
+const AdminPanel = lazy(() => import('./components/AdminPanel.jsx').then((m) => ({ default: m.AdminPanel })));
 
 export default function App({ user, onLogout }) {
   const canEdit = user.role !== 'viewer';
@@ -338,6 +340,7 @@ export default function App({ user, onLogout }) {
       ===================================================================== */}
       <div className="flex-1 min-h-0 flex flex-col md:flex-row md:overflow-hidden">
         <SideNav activeView={activeView} onSelect={setActiveView} />
+        <Suspense fallback={<div className="flex-1 grid place-items-center text-sm text-slate-500" role="status">Loading…</div>}>
 
         {/* ===================================================================
             SCREEN 1: CV STUDIO (SPLIT-SCREEN FORM EDITOR + LIVE A4 PREVIEW)
@@ -352,17 +355,20 @@ export default function App({ user, onLogout }) {
         {activeView === 'bank' && (
           <StaffBank onChanged={() => setLibKey((k) => k + 1)} canEdit={canEdit} isAdmin={user.role === 'admin'} libKey={libKey} onOpenSaved={handleOpenSaved} onNewCvForStaff={(p) => { setForStaff(p); setActiveView('templates'); }} />
         )}
+        </Suspense>
       </div>
 
       {/* =====================================================================
           RAW CV EXTRACTOR MODAL
       ===================================================================== */}
       <BrandFooter />
+      <Suspense fallback={null}>
       {review && <ExtractReview fileName={review.fileName} templateId={review.templateId} data={datas[review.templateId]} onChange={(k, v) => setters[review.templateId]((d) => ({ ...d, [k]: v }))} onClose={() => setReview(null)} />}
       {conflict && <ConflictDialog message={conflict} onClose={() => setConflict(null)} onOverwrite={() => handleSaveLibrary({ force: true })} onCopy={() => handleSaveLibrary({ asCopy: true })} />}
       {check && <CompletenessPanel missing={missing} onClose={() => setCheck(null)} onContinue={check.onContinue} continueLabel={check.label} />}
       {adminOpen && <AdminPanel me={user} onClose={() => setAdminOpen(false)} />}
       {isExtractorOpen && <ExtractorModal templateId={selectedTemplate} text={rawInputText} setText={setRawInputText} onUpload={handleUploadCv} onRun={handleRunExtraction} onClose={() => setIsExtractorOpen(false)} />}
+      </Suspense>
     </div>
   );
 }
