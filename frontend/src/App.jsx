@@ -51,7 +51,7 @@ export default function App({ user, onLogout }) {
   const [isExtractorOpen, setIsExtractorOpen] = useState(false);
   const [rawInputText, setRawInputText] = useState(RAW_SAMPLE_PARTIAL_CV);
   const [toastMessage, setToastMessage] = useState(null);
-  const [mobileView, setMobileView] = useState('split');
+  const [mobileView, setMobileView] = useState('editor');
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -308,7 +308,7 @@ export default function App({ user, onLogout }) {
 
 
   return (
-    <div className="min-h-screen bg-emerald-50/40 text-emerald-950 flex flex-col font-sans">
+    <div className="min-h-dvh lg:h-dvh bg-emerald-50/40 text-emerald-950 flex flex-col font-sans">
 
       <BrandBanner />
       <AppHeader
@@ -336,7 +336,7 @@ export default function App({ user, onLogout }) {
       {/* =====================================================================
           SHELL BODY: LEFT GREEN & WHITE NAVIGATION RAIL + ACTIVE SCREEN
       ===================================================================== */}
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row md:overflow-hidden">
         <SideNav activeView={activeView} onSelect={setActiveView} />
 
         {/* ===================================================================

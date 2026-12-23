@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { User, GraduationCap, Briefcase, Award, Code, Layers, FileCheck2, Eye, ZoomIn, ZoomOut } from 'lucide-react';
 import { SCHEMAS } from '../data/formSchemas.js';
 import { TEMPLATE_CATALOG } from '../data/catalog.js';
@@ -16,6 +16,18 @@ const ICONS = { User, GraduationCap, Briefcase, Award, FileCheck2 };
 // CV Studio: step-pill form editor on the left, live A4 preview on the right.
 export function Studio({ selectedTemplate, layout, datas, setters, mobileView, activeTab, setActiveTab }) {
   const [previewZoom, setPreviewZoom] = useState(100);
+  // Narrow screens: shrink the whole A4 sheet to fit (instead of re-flowing it), so the preview matches the printout.
+  const previewBox = useRef(null);
+  const [fit, setFit] = useState(1);
+  useEffect(() => {
+    const el = previewBox.current;
+    if (!el) return undefined;
+    const A4_PX = 793.7; // 210mm at 96dpi
+    const measure = () => { const cs = getComputedStyle(el); const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); if (w > 0) setFit(Math.min(1, w / A4_PX)); };
+    measure();
+    const ro = new ResizeObserver(measure); ro.observe(el);
+    return () => ro.disconnect();
+  }, [mobileView]);
   const templateTabs = useMemo(() => {
     if (SCHEMAS[selectedTemplate]) return SCHEMAS[selectedTemplate].groups.map((g) => ({ id: g.id, label: g.label, icon: ICONS[g.icon] }));
     if (selectedTemplate === 'custom_builder') return [{ id: 'sec1', label: 'Document Blocks', icon: Layers }];
@@ -35,7 +47,7 @@ export function Studio({ selectedTemplate, layout, datas, setters, mobileView, a
     <main className="flex-1 flex flex-col lg:flex-row overflow-hidden">
       {/* LEFT PANEL (45%): STEP-PILL FORM EDITOR */}
       <section
-        className={`no-print w-full lg:w-[45%] bg-white border-r border-emerald-200 flex flex-col h-[calc(100vh-104px)] ${
+        className={`no-print w-full lg:w-[45%] bg-white border-r border-emerald-200 flex flex-col lg:h-full ${
           mobileView === 'preview' ? 'hidden lg:flex' : 'flex'
         }`}
       >
@@ -46,7 +58,7 @@ export function Studio({ selectedTemplate, layout, datas, setters, mobileView, a
           </p>
         </div>
 
-        <StructureMap templateId={selectedTemplate} data={datas[selectedTemplate]} />
+        <div className="hidden lg:block"><StructureMap templateId={selectedTemplate} data={datas[selectedTemplate]} /></div>
 
         {/* Step-Pills Navigation Bar */}
         <div className="px-3 py-2.5 border-b border-emerald-200 bg-white flex flex-wrap gap-1.5 shrink-0">
@@ -89,7 +101,8 @@ export function Studio({ selectedTemplate, layout, datas, setters, mobileView, a
 
       {/* RIGHT PANEL (55%): REAL-TIME A4 DOCUMENT PREVIEW */}
       <section
-        className={`w-full lg:w-[55%] bg-emerald-50/50 overflow-y-auto h-[calc(100vh-104px)] p-4 sm:p-6 flex flex-col items-center ${
+        ref={previewBox}
+        className={`w-full lg:w-[55%] bg-emerald-50/50 lg:overflow-y-auto lg:h-full p-3 sm:p-6 flex flex-col items-center ${
           mobileView === 'editor' ? 'hidden lg:flex' : 'flex'
         }`}
       >
@@ -128,16 +141,10 @@ export function Studio({ selectedTemplate, layout, datas, setters, mobileView, a
           </div>
         </div>
 
-        <div
-          style={{
-            transform: `scale(${previewZoom / 100})`,
-            transformOrigin: 'top center'
-          }}
-          className="transition-transform duration-150 w-full flex justify-center"
-        >
+        <div style={{ zoom: (previewZoom / 100) * fit }} className="flex justify-center">
           <div
             id="printable-cv-document"
-            className="cv-serif bg-white text-black w-full max-w-[210mm] min-h-[297mm] shadow-md border border-emerald-200 px-[16mm] py-[14mm] text-[11pt] leading-[1.42] flex flex-col justify-between"
+            className="cv-serif bg-white text-black w-[210mm] max-w-none shrink-0 min-h-[297mm] shadow-md border border-emerald-200 px-[16mm] py-[14mm] text-[11pt] leading-[1.42] flex flex-col justify-between"
           >
             {selectedTemplate === 'world_bank' && <WorldBankPreview data={datas.world_bank} />}
             {selectedTemplate === 'adb_short' && <SchemaPreview schema={SCHEMAS.adb_short} data={datas.adb_short} />}

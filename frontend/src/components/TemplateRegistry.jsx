@@ -15,7 +15,7 @@ const Thumb = ({ kind }) => {
 export function TemplateRegistry({ forStaff, onClearStaff, file, onFile, onSelect }) {
   const [galleryTab, setGalleryTab] = useState('all');
   return (
-  <main className="flex-1 overflow-y-auto p-6 max-w-6xl mx-auto w-full space-y-6">
+  <main className="flex-1 overflow-y-auto p-3 sm:p-6 max-w-6xl mx-auto w-full space-y-6">
     <div className="bg-white border border-emerald-200 rounded-2xl p-5 space-y-1 shadow-2xs">
       <h2 className="text-lg font-bold text-emerald-950">Start a new CV</h2>
       <p className="text-xs text-emerald-800/80">Pick a template. You fill in the details once, see the A4 preview live, then print it or download it as a Word file.</p>

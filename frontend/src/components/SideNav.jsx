@@ -9,7 +9,7 @@ const NAV_ITEMS = [
 
 export function SideNav({ activeView, onSelect }) {
   return (
-    <aside className="no-print w-full md:w-56 bg-white border-b md:border-b-0 md:border-r border-emerald-200 flex md:flex-col justify-between shrink-0">
+    <aside className="no-print w-full md:w-56 md:overflow-y-auto bg-white border-b md:border-b-0 md:border-r border-emerald-200 flex md:flex-col justify-between shrink-0">
       <nav className="p-2.5 flex md:flex-col gap-1.5 overflow-x-auto w-full">
         <div className="hidden md:block px-2.5 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
           Workspace Screens
@@ -47,7 +47,7 @@ export function SideNav({ activeView, onSelect }) {
         })}
       </nav>
 
-      <div className="hidden md:block p-3 m-2.5 border border-slate-200 rounded-lg text-[11px] text-slate-500 space-y-1">
+      <div className="hidden md:block [@media(max-height:780px)]:md:hidden p-3 m-2.5 border border-slate-200 rounded-lg text-[11px] text-slate-500 space-y-1">
         <div className="font-semibold text-slate-700">Shortcuts</div>
         <div><kbd className="font-mono">Ctrl+S</kbd> save to library</div>
         <div><kbd className="font-mono">Ctrl+Z</kbd> / <kbd className="font-mono">Ctrl+Y</kbd> undo / redo</div>

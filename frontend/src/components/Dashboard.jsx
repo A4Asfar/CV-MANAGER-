@@ -21,7 +21,7 @@ export function Dashboard({ refreshKey, onOpen }) {
   if (!s) return <main className="p-6 text-sm text-slate-500" role="status">Loading…</main>;
   const max = Math.max(1, ...Object.values(s.byTemplate));
   return (
-    <main className="flex-1 overflow-y-auto p-6 max-w-6xl mx-auto w-full space-y-6">
+    <main className="flex-1 overflow-y-auto p-3 sm:p-6 max-w-6xl mx-auto w-full space-y-6">
       <h2 className="text-lg font-semibold text-slate-900">Dashboard</h2>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat icon={FileText} label="CVs in library" value={s.total} />
