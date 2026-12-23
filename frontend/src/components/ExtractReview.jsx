@@ -1,15 +1,13 @@
 import { CheckCircle2, CircleDashed, FileText } from 'lucide-react';
-import { useEscape } from '../lib/useEditor.js';
 import { fieldReport } from '../lib/completeness.js';
+import { Dialog } from './Dialog.jsx';
 
 // Shown after a CV is read from an uploaded file: what was found, what was not, with one-line fields editable on the spot.
 export function ExtractReview({ fileName, templateId, data, onChange, onClose }) {
-  useEscape(onClose);
   const rows = fieldReport(templateId, data);
   const missing = rows.filter((r) => !r.filled).length;
   return (
-    <div className="no-print fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div role="dialog" aria-label="Review extracted details" className="bg-white rounded-xl w-full max-w-2xl max-h-[88vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+    <Dialog label="Review extracted details" onClose={onClose} className="bg-white rounded-xl w-full max-w-2xl max-h-[88vh] flex flex-col">
         <div className="p-5 border-b border-slate-200">
           <h3 className="font-semibold text-slate-900 flex items-center gap-2"><FileText className="w-4 h-4 text-emerald-700" />Review what was read from {fileName}</h3>
           <p className="text-sm text-slate-600 mt-1">
@@ -30,7 +28,6 @@ export function ExtractReview({ fileName, templateId, data, onChange, onClose })
         <div className="p-4 border-t border-slate-200 flex justify-end">
           <button onClick={onClose} className="text-sm font-semibold px-4 py-2 rounded-md bg-emerald-700 text-white cursor-pointer">Looks good, open the editor</button>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

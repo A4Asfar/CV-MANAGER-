@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useEscape } from '../lib/useEditor.js';
 import { api, downloadFile } from '../lib/api.js';
+import { Dialog } from './Dialog.jsx';
 
 const inp = 'text-xs border border-emerald-300 rounded-lg px-2 py-1.5';
 const btn = 'text-xs font-semibold border border-emerald-300 text-emerald-900 hover:bg-emerald-50 rounded-lg px-2.5 py-1 cursor-pointer';
 
 export function AdminPanel({ me, onClose }) {
-  useEscape(onClose);
   const [users, setUsers] = useState([]);
   const [log, setLog] = useState([]);
   const [nu, setNu] = useState({ username: '', password: '', role: 'viewer' });
@@ -19,8 +18,7 @@ export function AdminPanel({ me, onClose }) {
   useEffect(() => { load(); }, []);
   const run = async (fn, ok) => { try { await fn(); setMsg(ok); load(); } catch (e) { setMsg(e.message); } };
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div role="dialog" aria-label="Account and administration" className="bg-white rounded-xl w-full max-w-3xl max-h-[85vh] overflow-y-auto p-6 space-y-5" onClick={(e) => e.stopPropagation()}>
+    <Dialog label="Account and administration" onClose={onClose} className="bg-white rounded-xl w-full max-w-3xl max-h-[85vh] overflow-y-auto p-6 space-y-5">
         <div className="flex justify-between"><h2 className="font-bold text-emerald-950">Account & Administration</h2><button className={btn} onClick={onClose}>Close</button></div>
         {msg && <div className="text-xs bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">{msg}</div>}
         <section className="space-y-2"><h3 className="text-sm font-bold text-emerald-900">Change my password</h3>
@@ -57,7 +55,6 @@ export function AdminPanel({ me, onClose }) {
               {log.filter((e) => !logQ || `${e.username} ${e.action} ${e.detail}`.toLowerCase().includes(logQ.toLowerCase())).map((e) => <div key={e.id} className="px-2 py-0.5 border-b border-emerald-50">{e.at} · {e.username || '-'} · {e.action} {e.detail}</div>)}
             </div></section>
         </>)}
-      </div>
-    </div>
+    </Dialog>
   );
 }

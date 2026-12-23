@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { History, Download, Search, X } from 'lucide-react';
-import { useEscape } from '../lib/useEditor.js';
+import { Dialog } from './Dialog.jsx';
 import { api, downloadFile } from '../lib/api.js';
 
 import { TEMPLATE_LABELS as NAMES, STATUS_META } from '../data/catalog.js';
@@ -11,7 +11,6 @@ const small = 'text-xs font-semibold rounded-md px-2.5 py-1 border cursor-pointe
 const changedKeys = (a = {}, b = {}) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
 
 function VersionHistory({ cv, canEdit, onClose, onRestored }) {
-  useEscape(onClose);
   const [versions, setVersions] = useState(null);
   const [current, setCurrent] = useState(null);
   const [diffs, setDiffs] = useState({});
@@ -25,8 +24,7 @@ function VersionHistory({ cv, canEdit, onClose, onRestored }) {
     try { await api(`/cvs/${cv.id}/versions/${v.id}/restore`, { method: 'POST' }); onRestored(); onClose(); } catch (e) { setErr(e.message); }
   };
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div role="dialog" aria-label="Version history" className="bg-white rounded-xl w-full max-w-lg max-h-[80vh] overflow-y-auto p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+    <Dialog label="Version history" onClose={onClose} className="bg-white rounded-xl w-full max-w-lg max-h-[80vh] overflow-y-auto p-5 space-y-3">
         <div className="flex justify-between items-center"><h3 className="font-semibold text-slate-900">Version history — {cv.name}</h3><button aria-label="Close" onClick={onClose}><X className="w-4 h-4" /></button></div>
         {err && <div className="text-xs text-red-700">{err}</div>}
         {!versions && !err && <div className="text-xs text-slate-500">Loading…</div>}
@@ -42,8 +40,7 @@ function VersionHistory({ cv, canEdit, onClose, onRestored }) {
             {diffs[v.id] && <div className="text-slate-600">{diffs[v.id].length ? `Differs in: ${diffs[v.id].join(', ')}` : 'Identical to current.'}</div>}
           </div>
         ))}
-      </div>
-    </div>
+    </Dialog>
   );
 }
 

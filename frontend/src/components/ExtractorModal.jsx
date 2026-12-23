@@ -2,12 +2,12 @@ import { FileText, AlertCircle, Sparkles, X } from 'lucide-react';
 import { TEMPLATE_CATALOG } from '../data/catalog.js';
 import { RAW_SAMPLE_PARTIAL_CV } from '../data/samples.js';
 import { RAW_SAMPLE_ADB } from '../data/formSchemas.js';
+import { Dialog } from './Dialog.jsx';
 
 // Paste or upload raw CV text and map it into the active template.
 export function ExtractorModal({ templateId, text, setText, onUpload, onRun, onClose }) {
   return (
-    <div className="no-print fixed inset-0 z-50 bg-emerald-950/25 backdrop-blur-xs flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl max-w-2xl w-full shadow-xl border-2 border-emerald-600 overflow-hidden flex flex-col max-h-[90vh]">
+    <Dialog label="Extract raw CV" onClose={onClose} backdrop="bg-emerald-950/25 backdrop-blur-xs" closeOnBackdrop={false} className="bg-white rounded-2xl max-w-2xl w-full shadow-xl border-2 border-emerald-600 overflow-hidden flex flex-col max-h-[90vh]">
           <div className="px-5 py-4 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-emerald-700" />
@@ -95,7 +95,6 @@ export function ExtractorModal({ templateId, text, setText, onUpload, onRun, onC
               Extract into Active Template
             </button>
           </div>
-        </div>
-      </div>
+    </Dialog>
   );
 }

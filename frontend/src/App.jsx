@@ -7,7 +7,7 @@ import { SideNav } from './components/SideNav.jsx';
 import { Studio } from './components/Studio.jsx';
 import { Toast } from './components/Toast.jsx';
 import { BrandBanner, BrandFooter } from './components/Brand.jsx';
-import { useUndo, useDraft, useTheme, useEscape } from './lib/useEditor.js';
+import { useUndo, useDraft, useTheme } from './lib/useEditor.js';
 import { missingFields } from './lib/completeness.js';
 import { TemplateRegistry } from './components/TemplateRegistry.jsx';
 import { AppHeader } from './components/AppHeader.jsx';
@@ -83,7 +83,6 @@ export default function App({ user, onLogout }) {
     setSelectedTemplate(d.template); setLayout(d.layout || 'classic'); setCvId(d.cvId ?? null); setCvRev(d.cvRev ?? null);
     showToast('Draft restored.');
   };
-  useEscape(() => setIsExtractorOpen(false));
   useEffect(() => { api('/staff').then((r) => setStaffList(r.staff)).catch(() => {}); }, [libKey]);
   const missing = useMemo(() => missingFields(selectedTemplate, activeTemplateData), [selectedTemplate, activeTemplateData]);
   const saveRef = useRef(null);
@@ -312,6 +311,8 @@ export default function App({ user, onLogout }) {
   return (
     <div className="min-h-dvh lg:h-dvh bg-emerald-50/40 text-emerald-950 flex flex-col font-sans">
 
+      <a href="#main" onClick={(e) => { e.preventDefault(); const m = document.querySelector('main'); m?.setAttribute('tabindex', '-1'); m?.focus(); }}
+        className="no-print sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-white focus:text-emerald-900 focus:font-semibold focus:px-3 focus:py-2 focus:rounded-md focus:shadow-lg">Skip to main content</a>
       <BrandBanner />
       <AppHeader
         user={user} canEdit={canEdit} selectedTemplate={selectedTemplate} badge={TEMPLATE_CATALOG[selectedTemplate].badge}

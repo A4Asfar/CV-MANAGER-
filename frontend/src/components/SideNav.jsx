@@ -10,7 +10,7 @@ const NAV_ITEMS = [
 export function SideNav({ activeView, onSelect }) {
   return (
     <aside className="no-print w-full md:w-56 md:overflow-y-auto bg-white border-b md:border-b-0 md:border-r border-emerald-200 flex md:flex-col justify-between shrink-0">
-      <nav className="p-2.5 flex md:flex-col gap-1.5 overflow-x-auto w-full">
+      <nav aria-label="Workspace screens" className="p-2.5 flex md:flex-col gap-1.5 overflow-x-auto w-full">
         <div className="hidden md:block px-2.5 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
           Workspace Screens
         </div>
@@ -21,6 +21,7 @@ export function SideNav({ activeView, onSelect }) {
             <button
               key={item.id}
               onClick={() => onSelect(item.id)}
+              aria-current={isActive ? 'page' : undefined}
               className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition whitespace-nowrap cursor-pointer border ${
                 isActive
                   ? 'bg-emerald-700 text-white border-emerald-700 shadow-2xs'

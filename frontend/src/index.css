@@ -6,7 +6,8 @@
 
 :root { color-scheme: light; }
 body { background: #f8fafc; -webkit-font-smoothing: antialiased; }
-:focus-visible { outline: 2px solid rgb(5 150 105 / .5); outline-offset: 1px; }
+:focus-visible { outline: 2px solid #047857; outline-offset: 2px; }
+.dark :focus-visible { outline-color: #6ee7b7; }
 
 /* Print: only the CV, on A4 pages. A clean copy is mounted as #print-root by lib/print.js. */
 #print-root { display: none; }

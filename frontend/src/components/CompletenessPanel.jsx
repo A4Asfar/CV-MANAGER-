@@ -1,12 +1,10 @@
-import { useEscape } from '../lib/useEditor.js';
 import { CheckCircle2, AlertTriangle, X } from 'lucide-react';
+import { Dialog } from './Dialog.jsx';
 
 // Checklist of blank fields for the active CV; shown before export or on demand.
 export function CompletenessPanel({ missing, onClose, onContinue, continueLabel }) {
-  useEscape(onClose);
   return (
-    <div className="no-print fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div role="dialog" aria-label="Completeness check" className="bg-white rounded-xl w-full max-w-md max-h-[80vh] overflow-y-auto p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+    <Dialog label="Completeness check" onClose={onClose} className="bg-white rounded-xl w-full max-w-md max-h-[80vh] overflow-y-auto p-5 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-slate-900 flex items-center gap-2">
             {missing.length ? <AlertTriangle className="w-4 h-4 text-amber-600" /> : <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
@@ -19,7 +17,6 @@ export function CompletenessPanel({ missing, onClose, onContinue, continueLabel 
           <button onClick={onClose} className="text-xs font-semibold px-3 py-1.5 rounded-md border border-slate-300 cursor-pointer">{onContinue ? 'Go back and fill' : 'Close'}</button>
           {onContinue && <button onClick={onContinue} className="text-xs font-semibold px-3 py-1.5 rounded-md bg-emerald-700 text-white cursor-pointer">{continueLabel || 'Continue anyway'}</button>}
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

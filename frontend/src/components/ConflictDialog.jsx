@@ -1,13 +1,11 @@
 import { AlertTriangle } from 'lucide-react';
-import { useEscape } from '../lib/useEditor.js';
+import { Dialog } from './Dialog.jsx';
 
 // Shown when someone else saved the same CV after you opened it.
 export function ConflictDialog({ message, onOverwrite, onCopy, onClose }) {
-  useEscape(onClose);
   const b = 'text-xs font-semibold px-3 py-1.5 rounded-md border cursor-pointer';
   return (
-    <div className="no-print fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div role="alertdialog" aria-label="Save conflict" className="bg-white rounded-xl w-full max-w-md p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+    <Dialog role="alertdialog" label="Save conflict" onClose={onClose} className="bg-white rounded-xl w-full max-w-md p-5 space-y-3">
         <h3 className="font-semibold text-slate-900 flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-amber-600" />This CV was changed by someone else</h3>
         <p className="text-sm text-slate-600">{message} Saving now could erase their changes.</p>
         <ul className="text-xs text-slate-500 list-disc pl-5 space-y-0.5">
@@ -19,7 +17,6 @@ export function ConflictDialog({ message, onOverwrite, onCopy, onClose }) {
           <button onClick={onOverwrite} className={`${b} border-red-300 text-red-700`}>Overwrite</button>
           <button onClick={onCopy} className={`${b} bg-emerald-700 border-emerald-700 text-white`}>Save as copy</button>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
