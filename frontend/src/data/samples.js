@@ -15,7 +15,7 @@ const SAMPLE_WORLD_BANK_FULL_DATA = {
     'Institution of Engineers Pakistan.'
   ],
   keyQualificationSummary:
-    'Practicing as professional engineer since 2006 in the field of structural engineering, with experience in analysis, design and supervision of buildings, bridges and water-retaining structures. (Sample text for demonstration only.)',
+    'Practicing as professional engineer since 2006 in the field of structural engineering, with experience in analysis, design and supervision of buildings, bridges and water-retaining structures. (Sample text.)',
   keyQualifications: [
     'Structural analysis and design of RCC and steel structures.',
     'Construction supervision and coordination.',
@@ -27,8 +27,8 @@ const SAMPLE_WORLD_BANK_FULL_DATA = {
     { degree: 'M.Sc. Structural Engineering', majorMinor: 'Major', institution: 'Sample University, Sample Country', date: '2002' },
     { degree: 'B.Sc. Civil Engineering', majorMinor: 'Major', institution: 'Sample University, Sample Country', date: '2000' }
   ],
-  thesisTitle: 'Sample thesis title for demonstration',
-  thesisAbstract: 'Sample abstract text for demonstration only.',
+  thesisTitle: 'Sample thesis title',
+  thesisAbstract: 'Sample abstract text.',
   trainings: [
     'Training on structural analysis software, 2012.',
     'Workshop on project management, 2015.'

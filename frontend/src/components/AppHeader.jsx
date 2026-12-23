@@ -1,5 +1,5 @@
 import { TEMPLATE_LABELS } from '../data/catalog.js';
-import { FileText, Printer, Download, Trash2, Sparkles, RotateCcw, Database, FolderOpen, FileSpreadsheet, LogOut, Save, User, Undo2, Redo2, Moon, Sun, ClipboardCheck } from 'lucide-react';
+import { FileText, Printer, Download, Trash2, Sparkles, RotateCcw, Database, FolderOpen, LogOut, Save, User, Undo2, Redo2, Moon, Sun, ClipboardCheck } from 'lucide-react';
 
 const btn = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-md border transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 disabled:opacity-50';
 const primary = `${btn} bg-emerald-700 border-emerald-700 text-white hover:bg-emerald-800`;
@@ -58,7 +58,6 @@ export function AppHeader(p) {
             <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { p.onImportJson(e.target.files[0]); e.target.value = ''; }} />
           </label>
           <button onClick={p.onClear} className={ghost}><Trash2 className="w-3.5 h-3.5" />Clear</button>
-          <button onClick={p.onDemoPartial} className={ghost}><FileSpreadsheet className="w-3.5 h-3.5" />Partial demo</button>
           {selectedTemplate !== 'custom_builder' && (
             <button onClick={p.onLoadSample} className={ghost}><RotateCcw className="w-3.5 h-3.5" />{selectedTemplate === 'world_bank' ? 'Load full sample' : 'Reload sample'}</button>
           )}

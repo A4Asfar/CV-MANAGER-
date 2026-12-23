@@ -5,7 +5,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
-// On Vercel only the temp folder is writable (demo use: data resets when the function restarts).
+// On Vercel only the temp folder is writable (data resets when the function restarts).
 const dir = process.env.DATA_DIR || (process.env.VERCEL ? path.join(os.tmpdir(), 'cvmanager') : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../data'));
 fs.mkdirSync(dir, { recursive: true });
 export const DATA_DIR = dir;

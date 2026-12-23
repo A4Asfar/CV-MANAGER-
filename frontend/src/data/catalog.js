@@ -58,7 +58,7 @@ const TEMPLATE_CATALOG = {
     lockedHeadingsCount: 5,
     lockedTablesCount: 1,
     description:
-      'Independent lightweight proposal CV template initialized completely blank so you can demonstrate clean empty states without placeholder text.',
+      'Independent lightweight proposal CV template that starts completely blank, with no placeholder text.',
     lockedSections: [
       'A. Executive Profile',
       'B. Core Competencies',

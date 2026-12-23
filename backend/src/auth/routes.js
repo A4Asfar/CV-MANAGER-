@@ -11,13 +11,13 @@ import { hashPassword, verifyPassword, passwordProblem, setSession, clearSession
 export const authRouter = express.Router();
 const ROLES = ['admin', 'editor', 'viewer'];
 
-// Throw-away demo deployments only (DEMO_OPEN_ACCESS=1): anyone may sign in with any name; new names become admins.
-const DEMO_OPEN = process.env.DEMO_OPEN_ACCESS === '1';
-const demoUser = (username, password) => {
+// Open-access mode (OPEN_ACCESS=1, temporary deployments only): anyone may sign in with any name; new names become admins.
+const OPEN_ACCESS_MODE = process.env.OPEN_ACCESS === '1';
+const openUser = (username, password) => {
   const name = String(username).trim().slice(0, 40);
   if (!name || !String(password)) return null;
   let u = db.prepare('SELECT * FROM users WHERE username = ? AND active = 1').get(name);
-  if (!u) { db.prepare("INSERT INTO users (username, pass_hash, role, must_change) VALUES (?,?,'admin',0)").run(name, hashPassword(String(password))); audit(name, 'demo_user_created'); u = db.prepare('SELECT * FROM users WHERE username = ?').get(name); }
+  if (!u) { db.prepare("INSERT INTO users (username, pass_hash, role, must_change) VALUES (?,?,'admin',0)").run(name, hashPassword(String(password))); audit(name, 'open_user_created'); u = db.prepare('SELECT * FROM users WHERE username = ?').get(name); }
   else if (verifyPassword(String(password), u.pass_hash)) { db.prepare("UPDATE users SET role = 'admin', must_change = 0 WHERE id = ?").run(u.id); u = db.prepare('SELECT * FROM users WHERE id = ?').get(u.id); }
   return u;
 };
@@ -26,7 +26,7 @@ authRouter.post('/auth/login', (req, res) => {
   const { username = '', password = '' } = req.body ?? {};
   const key = `${String(username).toLowerCase()}|${req.ip}`;
   if (throttled(key)) return res.status(429).json({ error: 'Too many failed attempts. Try again in 15 minutes.' });
-  const u = DEMO_OPEN ? demoUser(username, password) : db.prepare('SELECT * FROM users WHERE username = ? AND active = 1').get(String(username));
+  const u = OPEN_ACCESS_MODE ? openUser(username, password) : db.prepare('SELECT * FROM users WHERE username = ? AND active = 1').get(String(username));
   if (!u || !verifyPassword(String(password), u.pass_hash)) { noteFail(key); audit(username, 'login_failed', req.ip); return res.status(401).json({ error: 'Wrong username or password.' }); }
   clearFails(key); setSession(res, u); audit(u.username, 'login');
   res.json({ user: { id: u.id, username: u.username, role: u.role, must_change: u.must_change } });

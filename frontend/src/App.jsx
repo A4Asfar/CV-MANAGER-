@@ -214,15 +214,6 @@ export default function App({ user, onLogout }) {
     }
   };
 
-  const handleLoadPartialBlankDemo = () => {
-    setSelectedTemplate('world_bank');
-    setWbData(extractIntoTemplate('world_bank', RAW_SAMPLE_PARTIAL_CV));
-    setActiveTab('sec1');
-    showToast(
-      'Loaded Junior Engineer partial CV — missing fields (Position in Firm, Trainings, Thesis) left strictly blank!'
-    );
-  };
-
   const handleRunExtraction = () => {
     const extracted = extractIntoTemplate(selectedTemplate, rawInputText);
     setMaster((m) => toMaster(selectedTemplate, extracted, m));
@@ -328,7 +319,7 @@ export default function App({ user, onLogout }) {
         onPrint={() => { if (activeView !== 'studio') setActiveView('studio'); setTimeout(() => window.print(), 100); }}
         onApplyMaster={() => { carryOver(selectedTemplate, selectedTemplate); showToast('Master Profile applied to blank fields only.'); }}
         dark={dark} onToggleTheme={toggleDark} onUndo={undo} onRedo={redo} canUndo={canUndo} canRedo={canRedo} dirty={dirty} draftSavedAt={draftApi.savedAt} missingCount={missing.length} onCheck={() => setCheck({})}
-        onImportJson={handleImportJSON} onClear={handleClearActiveToBlank} onDemoPartial={handleLoadPartialBlankDemo} onLoadSample={handleLoadActiveSample}
+        onImportJson={handleImportJSON} onClear={handleClearActiveToBlank} onLoadSample={handleLoadActiveSample}
       />
 
       {activeView === 'studio' && <CvMeta status={meta.status} tags={meta.tags} staffId={meta.staffId} staffList={staffList} role={user.role} saved={!!cvId} onChange={changeMeta} />}
