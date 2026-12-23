@@ -30,18 +30,19 @@ export function LoginVisual() {
   }, []);
 
   return (
-    <aside className="login-visual hidden lg:block relative overflow-hidden bg-[#03271b] isolate" aria-hidden="true">
+    <aside className="absolute inset-0 lg:relative lg:inset-auto overflow-hidden bg-[#03271b] isolate" aria-hidden="true">
       <div className="absolute inset-0 -z-10 bg-[linear-gradient(160deg,rgba(6,95,70,.55),rgba(5,150,105,.3)),url(/login/nespak-building.png)] bg-cover bg-[50%_45%] saturate-90 brightness-95" />
-      <img src="/login/quaid-poster.png" alt="" className="absolute inset-0 w-full h-full object-cover object-[38%_30%] opacity-55 contrast-105 saturate-110" />
+      <img src="/login/quaid-poster.png" alt="" className="absolute inset-0 w-full h-full object-cover object-[38%_30%] opacity-55 contrast-105 saturate-110 brightness-[.8] lg:brightness-100" />
+      <div className="absolute inset-0 lg:hidden bg-[linear-gradient(to_bottom,rgba(4,60,42,.3),rgba(2,30,20,.6))]" />
       <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(2,30,20,.92)_0%,rgba(2,30,20,.55)_28%,transparent_55%),linear-gradient(to_bottom,rgba(2,30,20,.5)_0%,transparent_22%)]" />
       <div className="login-lights absolute top-0 inset-x-0 h-[34px] flex justify-around items-start border-t-2 border-black/35">
         {Array.from({ length: 28 }, (_, i) => <span key={i} style={{ background: BULBS[i % 6], animationDelay: `${(i % 6) * 0.8}s`, color: BULBS[i % 6] }} />)}
       </div>
       <canvas ref={canvas} className="absolute inset-0 w-full h-full pointer-events-none" />
-      <div className="absolute top-[52px] right-7 text-center text-amber-200 [font-family:'Brush_Script_MT','Segoe_Script',cursive] text-[clamp(30px,5.4vh,44px)] leading-none [text-shadow:0_2px_8px_rgba(0,0,0,.4)]">
+      <div className="hidden lg:block absolute top-[52px] right-7 text-center text-amber-200 [font-family:'Brush_Script_MT','Segoe_Script',cursive] text-[clamp(30px,5.4vh,44px)] leading-none [text-shadow:0_2px_8px_rgba(0,0,0,.4)]">
         <span className="block font-sans text-xs tracking-[6px]">HAPPY</span>New Year
       </div>
-      <div className="absolute bottom-0 inset-x-0 px-[6%] pb-[5vh] text-white [text-shadow:0_2px_8px_rgba(0,0,0,.4)]">
+      <div className="hidden lg:block absolute bottom-0 inset-x-0 px-[6%] pb-[5vh] text-white [text-shadow:0_2px_8px_rgba(0,0,0,.4)]">
         <div className="font-extrabold tracking-[1.5px] text-[clamp(15px,2.6vh,24px)]">QUAID-I-AZAM DAY</div>
         <div className="font-black tracking-[2px] text-amber-200 leading-tight mb-1.5 text-[clamp(22px,4.4vh,38px)]">25 DECEMBER</div>
         <div className="italic font-semibold leading-snug opacity-95 text-[clamp(13px,2.1vh,17px)]">&ldquo;Failure is a word unknown to me.&rdquo;

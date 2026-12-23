@@ -21,43 +21,55 @@ export function AuthGate({ children }) {
   return <LoginScreen f={f} setF={setF} err={err} busy={busy} onSubmit={submit} />;
 }
 
-// Same look as the NESPAK DCMS sign-in: green banner, welcome card on the left, branded panel on the right, green footer bar.
+// Blurred poster with a green wash behind the card, as on the NESPAK DCMS sign-in.
+function PosterBackdrop() {
+  return (
+    <div aria-hidden="true" className="absolute inset-0 overflow-hidden bg-[#04301f]">
+      <div className="absolute -inset-8 bg-[url(/login/quaid-poster.png)] bg-cover bg-[30%_30%] blur-[20px] brightness-[.85] saturate-[1.1]" />
+      <div className="absolute inset-0 bg-[linear-gradient(160deg,rgba(16,140,96,.38),rgba(6,78,59,.45))]" />
+    </div>
+  );
+}
+
+// Sizes follow the screen HEIGHT (clamp + vh) so the card always fits without scrolling, from phones to large monitors.
+const field = 'w-full h-[clamp(34px,5.4vh,42px)] px-3.5 text-sm rounded-[10px] border-[1.5px] border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10 transition';
+const label = 'block text-[clamp(11px,1.7vh,13px)] font-semibold text-emerald-950 mb-[clamp(2px,.7vh,6px)]';
+
 function LoginScreen({ f, setF, err, busy, onSubmit }) {
   const [show, setShow] = useState(false);
-  const field = 'w-full h-10 px-3.5 text-sm rounded-[10px] border-[1.5px] border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10 transition';
   return (
-    <div className="min-h-screen lg:h-screen flex flex-col bg-white">
+    <div className="h-dvh min-h-[480px] flex flex-col overflow-x-hidden bg-white">
       <BrandBanner />
 
-      <main className="flex-1 min-h-0 grid lg:grid-cols-[40%_60%]">
-        <section className="relative flex p-4 sm:p-6 bg-emerald-900 overflow-x-hidden overflow-y-auto">
-          <div aria-hidden="true" className="absolute inset-0 overflow-hidden"><div className="absolute -inset-8 bg-[url(/login/quaid-poster.png)] bg-cover bg-[30%_30%] blur-[20px] brightness-90 saturate-110" /></div>
-          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-emerald-500/40 to-emerald-900/50" />
-          <form onSubmit={onSubmit} className="relative m-auto w-full max-w-[400px] bg-white border border-emerald-200 rounded-2xl shadow-2xl shadow-black/40 px-8 py-5 space-y-3">
+      <main className="relative flex-1 min-h-0 lg:grid lg:grid-cols-[40%_60%]">
+        <LoginVisual />
+        <section className="relative z-10 flex h-full p-3 sm:p-6 overflow-hidden lg:order-first">
+          <div className="hidden lg:block"><PosterBackdrop /></div>
+          <form onSubmit={onSubmit} className="relative m-auto w-full max-w-[400px] bg-white border border-emerald-200 rounded-2xl shadow-2xl shadow-black/40 px-[clamp(16px,2.4vw,32px)] py-[clamp(10px,2.2vh,22px)] space-y-[clamp(6px,1.6vh,14px)]">
             <div className="text-center">
-              <BadgeLogo className="w-20 h-20 mb-1" />
-              <h2 className="text-xl font-bold text-emerald-950">Welcome to CV Manager</h2>
-              <p className="text-sm text-slate-500">Please sign-in to your account!</p>
+              <BadgeLogo className="w-[clamp(52px,11vh,92px)] h-[clamp(52px,11vh,92px)] mb-1" />
+              <h2 className="text-[clamp(16px,2.8vh,21px)] font-bold text-emerald-950 leading-tight">Welcome to CV Manager</h2>
+              <p className="text-[clamp(11px,1.8vh,14px)] text-slate-500">Please sign-in to your account!</p>
             </div>
-            {err && <div role="alert" className="text-sm text-rose-800 bg-rose-50 border border-rose-200 rounded-[10px] px-4 py-3">{err}</div>}
+            {err && <div role="alert" className="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-[10px] px-3 py-2">{err}</div>}
             <div>
-              <label htmlFor="u" className="block text-[13px] font-semibold text-emerald-950 mb-1.5">User Name / Login ID</label>
+              <label htmlFor="u" className={label}>User Name / Login ID</label>
               <input id="u" className={field} placeholder="Enter username" autoComplete="username" autoFocus value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} />
             </div>
             <div>
-              <label htmlFor="p" className="block text-[13px] font-semibold text-emerald-950 mb-1.5">Password</label>
+              <label htmlFor="p" className={label}>Password</label>
               <div className="relative">
                 <input id="p" className={`${field} pr-16`} type={show ? 'text' : 'password'} placeholder="Enter password" autoComplete="current-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
                 <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-2 top-1/2 -translate-y-1/2 text-[11.5px] font-semibold px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 text-slate-700 hover:border-emerald-600 hover:text-emerald-700 cursor-pointer">{show ? 'Hide' : 'Show'}</button>
               </div>
             </div>
-            <button disabled={busy || !f.username || !f.password} className="w-full h-11 rounded-[10px] bg-gradient-to-br from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 disabled:opacity-50 text-white text-[15px] font-semibold shadow-md shadow-emerald-600/30 cursor-pointer transition">{busy ? 'Signing in…' : 'Sign in'}</button>
-            <p className="text-center text-xs text-slate-400">Version 1.0</p>
-            <p className="text-center text-xs font-semibold text-emerald-800">NESPAK Islamabad Office</p>
+            <button disabled={busy || !f.username || !f.password} className="w-full h-[clamp(36px,5.8vh,44px)] rounded-[10px] bg-gradient-to-br from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 disabled:opacity-50 text-white text-[15px] font-semibold shadow-md shadow-emerald-600/30 cursor-pointer transition">{busy ? 'Signing in…' : 'Sign in'}</button>
+            <div className="text-center text-[clamp(10px,1.6vh,12px)] leading-snug">
+              <p className="text-slate-400">Version 1.0</p>
+              <p className="font-semibold text-emerald-800">NESPAK Islamabad Office</p>
+            </div>
           </form>
         </section>
-
-        <LoginVisual />
       </main>
 
       <BrandFooter />
@@ -75,10 +87,11 @@ function ForcedPasswordChange({ onDone, onLogout }) {
   };
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div className="min-h-dvh flex flex-col overflow-x-hidden bg-white">
       <BrandBanner />
-      <main className="flex-1 flex items-center justify-center p-6 bg-gradient-to-br from-emerald-100 via-emerald-50 to-teal-50">
-      <form onSubmit={submit} className="bg-white border border-emerald-200 rounded-2xl shadow-xl shadow-emerald-900/10 p-8 w-full max-w-sm space-y-4">
+      <main className="relative flex-1 flex p-4 sm:p-6">
+      <PosterBackdrop />
+      <form onSubmit={submit} className="relative m-auto bg-white border border-emerald-200 rounded-2xl shadow-2xl shadow-black/40 p-6 sm:p-8 w-full max-w-sm space-y-3">
         <BadgeLogo className="w-20 h-20" />
         <div className="text-center"><h2 className="text-lg font-semibold text-slate-900">Choose a new password</h2><p className="text-xs text-slate-500">You must replace your temporary password before continuing (min 10 characters).</p></div>
         <input className={inp} type="password" autoComplete="current-password" placeholder="Current (temporary) password" value={f.current} onChange={set('current')} />

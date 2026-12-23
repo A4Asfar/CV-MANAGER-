@@ -6,11 +6,11 @@ export function BrandBanner() {
       <div aria-hidden="true" className="absolute inset-0 opacity-[0.12] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:20px_20px]" />
       <div aria-hidden="true" className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-emerald-300/10" />
       <div aria-hidden="true" className="absolute right-40 -bottom-32 w-64 h-64 rounded-full bg-amber-200/10" />
-      <div className="relative max-w-[1360px] mx-auto px-5 py-2.5 flex items-center gap-5">
-        <img src="/login/cv-manager-logo.svg" alt="" className="h-20 w-[88px] shrink-0 drop-shadow-[0_4px_12px_rgba(0,0,0,.35)]" />
+      <div className="relative max-w-[1360px] mx-auto px-4 sm:px-5 py-[clamp(4px,1.2vh,10px)] flex items-center gap-3 sm:gap-5">
+        <img src="/login/cv-manager-logo.svg" alt="" className="h-[clamp(40px,10.5vh,80px)] w-auto aspect-[240/220] shrink-0 drop-shadow-[0_4px_12px_rgba(0,0,0,.35)]" />
         <div className="min-w-0">
-          <h1 className="text-white font-extrabold uppercase tracking-wide text-xl sm:text-2xl leading-tight drop-shadow">CV <span className="text-amber-200">Manager</span></h1>
-          <div className="text-emerald-100 text-xs sm:text-[13px] font-semibold uppercase tracking-[0.18em] mt-1">Professional CVs &middot; Template &middot; Fill &middot; Print</div>
+          <h1 className="text-white font-extrabold uppercase tracking-wide text-[clamp(16px,3.2vh,24px)] leading-tight drop-shadow">CV <span className="text-amber-200">Manager</span></h1>
+          <div className="text-emerald-100 text-[clamp(9px,1.7vh,13px)] font-semibold uppercase tracking-[0.1em] sm:tracking-[0.18em] mt-0.5 sm:mt-1">Professional CVs &middot; Template &middot; Fill &middot; Print</div>
         </div>
       </div>
     </header>
